@@ -33,7 +33,7 @@ public final class AuctionHud {
             if (c.aucBigCountdown) bigCountdown(ctx, tr, mc);
         } else if (!Auction.queue.isEmpty()) {
             queueCard(ctx, tr, mc, c);
-        } else Hud.BOUNDS.remove("auction");
+        } else idleCard(ctx, tr, mc, c);
     }
 
     private static float[] defaultPos(MinecraftClient mc, Config c, float fw, float fh) {
@@ -169,6 +169,48 @@ public final class AuctionHud {
         ctx.drawTextWithShadow(tr, "Hier erscheint das", pad, pad + 20, Theme.TEXT);
         ctx.drawTextWithShadow(tr, "Auktions-HUD.", pad, pad + 31, Theme.TEXT);
         ctx.drawTextWithShadow(tr, "Ziehen zum Verschieben", pad, pad + 50, Theme.MUTED);
+        ctx.getMatrices().popMatrix();
+    }
+
+    /** Keine Auktion: kleine Karte mit letzter Auktion, Erlös und Start-Hinweis (an/aus mit K). */
+    private static void idleCard(DrawContext ctx, TextRenderer tr, MinecraftClient mc, Config c) {
+        List<Row> rows = new ArrayList<>();
+        rows.add(new Row("Status", "keine Auktion", Theme.MUTED));
+        List<Auction.Entry> h = Auction.history();
+        if (!h.isEmpty()) {
+            Auction.Entry e = h.get(0);
+            rows.add(new Row("Zuletzt", e.item, Theme.BLUE));
+            rows.add(new Row("Ergebnis", e.winner == null ? "nicht verkauft" : e.winner + "  ·  " + Auction.fmt(e.amount),
+                e.winner == null ? Theme.BAD : Theme.GOOD));
+            long sum = 0; int sold = 0;
+            for (Auction.Entry x : h) if (x.winner != null) { sum += x.amount; sold++; }
+            rows.add(new Row("Erlös gesamt", Auction.fmt(sum) + "  ·  " + sold + " verkauft", Theme.TEXT));
+        }
+        String hint1 = "/action start <start> <dauer> <item>", hint2 = "K = Auktions-Menü";
+        int pad = 7, w = Math.max(150, tr.getWidth(hint1));
+        for (Row r : rows) w = Math.max(w, Math.min(260, tr.getWidth(r.l()) + 14 + tr.getWidth(r.r())));
+        int h2 = pad + 16 + rows.size() * 11 + 4 + 20 + pad - 2, bw = w + pad * 2;
+        float s = c.hudScale;
+        float[] d = defaultPos(mc, c, bw * s, h2 * s);
+        float[] pos = Hud.place("auction", d[0], d[1], bw * s, h2 * s, mc);
+        ctx.getMatrices().pushMatrix();
+        ctx.getMatrices().translate(pos[0], pos[1]);
+        ctx.getMatrices().scale(s, s);
+        Theme.panel(ctx, 0, 0, bw, h2);
+        Logo.draw(ctx, pad, pad, 10);
+        Theme.gradientText(ctx, tr, "AUKTION", pad + 14, pad + 1);
+        int y = pad + 16;
+        for (Row r : rows) {
+            ctx.drawTextWithShadow(tr, r.l(), pad, y, Theme.MUTED);
+            String rv = tr.getWidth(r.r()) > w - tr.getWidth(r.l()) - 14 ? tr.trimToWidth(r.r(), w - tr.getWidth(r.l()) - 20) + "…" : r.r();
+            ctx.drawTextWithShadow(tr, rv, pad + w - tr.getWidth(rv), y, r.color());
+            y += 11;
+        }
+        y += 3;
+        ctx.fill(pad, y, pad + w, y + 1, Theme.alpha(0xFFFFFFFF, 0x30));
+        y += 4;
+        ctx.drawTextWithShadow(tr, tr.trimToWidth(hint1, w), pad, y, Theme.MUTED);
+        ctx.drawTextWithShadow(tr, hint2, pad, y + 10, Theme.MUTED);
         ctx.getMatrices().popMatrix();
     }
 

@@ -16,7 +16,11 @@ import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
 import net.minecraft.util.Identifier;
+import org.lwjgl.glfw.GLFW;
 
 import java.lang.reflect.Field;
 import java.util.regex.Pattern;
@@ -27,6 +31,7 @@ import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.lit
 /** LiqMC Mod: Auktion (wie jetzt im Toasty Client) + Gamble (wie früher im Toasty Client), Auto-Update von GitHub. */
 public class LiqMod implements ClientModInitializer {
     public static final String ID = "liqmc_mod";
+    public static KeyBinding aucKey;
 
     @Override
     public void onInitializeClient() {
@@ -34,6 +39,8 @@ public class LiqMod implements ClientModInitializer {
         HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.of(ID, "auction"), AuctionHud::render);
         HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.of(ID, "hud"), Hud::render);
         ChatDrag.register();
+        KeyBinding.Category cat = KeyBinding.Category.create(Identifier.of(ID, "main"));
+        aucKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.liqmc_mod.auction", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_K, cat));
 
         ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> Auction.pause());
         ClientPlayConnectionEvents.JOIN.register((h, sn, mc) -> mc.execute(() -> {
@@ -43,6 +50,9 @@ public class LiqMod implements ClientModInitializer {
         ClientLifecycleEvents.CLIENT_STARTED.register(c -> Updater.start());
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            while (aucKey.wasPressed()) {
+                if (mc.currentScreen == null) mc.setScreen(new AuctionScreen());
+            }
             Auction.tick();
             Stats.checkWait();
             Stats.checkLimit();
@@ -181,6 +191,6 @@ public class LiqMod implements ClientModInitializer {
         Gamble.chatLong("/gamble [stats|reset|min <betrag>|max <betrag|aus>|multiplier <x>|autopay|test <spieler> <betrag>]");
         Gamble.chatLong("Auktion: /action (Hilfe)  ·  /action start 500k 2m Elytra  ·  /action hand 500k 2m");
         Gamble.chatLong("/liqmc hud | payhud | scale <x> | debug | pattern reset | set <einstellung> <wert> | update [status]");
-        Gamble.chatLong("HUDs im offenen Chat mit der Maus verschieben.");
+        Gamble.chatLong("K = Auktions-Menü mit allen Einstellungen (Taste in den Steuerungs-Einstellungen änderbar). HUDs im offenen Chat mit der Maus verschieben.");
     }
 }

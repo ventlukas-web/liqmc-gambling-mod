@@ -31,8 +31,8 @@ public final class Gamble {
     public static void chatLong(String text) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player == null || text == null) return;
-        mc.player.sendMessage(Text.literal("[LiqMC] ").formatted(Formatting.LIGHT_PURPLE)
-            .append(Text.literal(text).formatted(Formatting.AQUA)), false);
+        mc.player.sendMessage(Text.literal("[LiqMC] ").formatted(Formatting.DARK_GREEN)
+            .append(Text.literal(text).formatted(Formatting.GREEN)), false);
     }
 
     public static void playId(String id) {

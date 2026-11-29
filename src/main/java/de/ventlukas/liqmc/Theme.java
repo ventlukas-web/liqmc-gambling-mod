@@ -3,15 +3,15 @@ package de.ventlukas.liqmc;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 
-/** Lila / Hellblau Design. */
+/** Grünes Design der LiqMC Mod. */
 public final class Theme {
     /** Hauptfarbe (Standard Lila) und Zweitfarbe (Standard Hellblau) - einstellbar im Design-Tab. */
-    public static int PURPLE = 0xFFA855F7;
-    public static int BLUE = 0xFF7DD3FC;
-    public static int BG = 0xD0140B2B;
-    public static final int TEXT = 0xFFF3EEFF;
-    public static final int MUTED = 0xFFB8B5E6;
-    public static final int GOOD = 0xFF86EFAC;
+    public static int PURPLE = 0xFF22C55E;
+    public static int BLUE = 0xFF6EE7B7;
+    public static int BG = 0xD00A1F14;
+    public static final int TEXT = 0xFFEFFFF5;
+    public static final int MUTED = 0xFFA7CDB6;
+    public static final int GOOD = 0xFFBEF264;
     public static final int BAD = 0xFFFDA4AF;
 
     private Theme() {}
@@ -232,7 +232,7 @@ public final class Theme {
     private static void cloud(DrawContext ctx, int x, int y, int w, int h, int bgAlpha) {
         int r = Math.max(3, Math.min(h >= 60 ? 12 : 8, Math.min(w, h) / 2));
         int a = Math.max(60, Math.min(0xC8, (int) (((BG >>> 24) * bgAlpha / 255) * 0.78f)));
-        int top = lerp(PURPLE, 0xFF2A1B5E, 0.35f), bot = lerp(BLUE, 0xFF3B5FBF, 0.60f);
+        int top = lerp(PURPLE, 0xFF0B3B22, 0.55f), bot = lerp(BLUE, 0xFF0F4D2E, 0.70f);
         int sheenRows = Math.max(4, h * 45 / 100);
         for (int i = 0; i < h; i++) {
             float t = h <= 1 ? 0 : (float) i / (h - 1);

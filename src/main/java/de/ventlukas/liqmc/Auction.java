@@ -94,7 +94,7 @@ public final class Auction {
     public static void info(String s) {
         Config c = Config.get();
         if (c.notify && s.length() <= 90) { Notify.push(pillTitle(s), pillMsg(s), pillColor(s)); return; }
-        info(Text.literal(s).formatted(Formatting.LIGHT_PURPLE));
+        info(Text.literal(s).formatted(Formatting.GREEN));
     }
 
     /** "Titel: Rest" wird zu Titel + Text, sonst "Toasty" als Titel. */
@@ -118,7 +118,7 @@ public final class Auction {
     public static void info(Text t) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player == null) return;
-        mc.player.sendMessage(Text.empty().append(Text.empty()).append(Text.literal(" [LiqMC] ").formatted(Formatting.LIGHT_PURPLE)).append(t), false);
+        mc.player.sendMessage(Text.empty().append(Text.empty()).append(Text.literal(" [LiqMC] ").formatted(Formatting.GREEN)).append(t), false);
     }
 
     // ---------- Steuerung ----------
