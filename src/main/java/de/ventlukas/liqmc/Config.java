@@ -44,7 +44,8 @@ public class Config {
     public long aucMinRaise = 1;
     public boolean aucAntiSnipe = true;
     public int aucSnipeWindow = 10, aucSnipeTo = 15, aucQueueGap = 10;
-    public String aucCorner = "mid_right";
+    public String aucCorner = "mid_left";
+    public int layoutVersion = 0;
 
     public static Config get() {
         if (instance == null) {
@@ -54,6 +55,7 @@ public class Config {
             if (instance == null) instance = new Config();
             if (instance.hudPos == null) instance.hudPos = new HashMap<>();
             if (instance.pattern == null || instance.patternVersion < 2) { instance.pattern = DEFAULT_PATTERN; instance.patternVersion = 2; }
+            if (instance.layoutVersion < 1) { if ("mid_right".equals(instance.aucCorner)) instance.aucCorner = "mid_left"; instance.layoutVersion = 1; }
             instance.save();
         }
         return instance;

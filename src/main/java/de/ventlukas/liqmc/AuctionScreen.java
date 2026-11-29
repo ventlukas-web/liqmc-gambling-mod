@@ -14,9 +14,9 @@ import java.util.function.Supplier;
 
 /** Auktions-Menü (Taste K): Auktion starten und steuern, alle Auktions-Einstellungen. */
 public class AuctionScreen extends Screen {
-    private static final int W = 420, H = 262;
-    private static final String[] CORNERS = {"mid_right", "top_right", "bottom_right", "top_left", "mid_left"};
-    private static final String[] CORNER_NAMES = {"rechts Mitte", "rechts oben", "rechts unten", "links oben", "links Mitte"};
+    private static final int W = 420, H = 290;
+    private static final String[] CORNERS = {"mid_left", "mid_right", "top_right", "bottom_right", "top_left"};
+    private static final String[] CORNER_NAMES = {"links Mitte", "rechts Mitte", "rechts oben", "rechts unten", "links oben"};
 
     // Eingaben bleiben beim Schließen erhalten
     private static String kItem = "", kStart = "100k", kDur = "2m", kBuy = "", kRes = "";
@@ -42,7 +42,7 @@ public class AuctionScreen extends Screen {
         fItem = field("Item", lx, y, fw, kItem, s -> kItem = s); y += 26;
         fStart = field("Startgebot", lx, y, 92, kStart, s -> kStart = s);
         fDur = field("Dauer", lx + 98, y, 92, kDur, s -> kDur = s); y += 26;
-        fBuy = field("Sofortkauf (leer = aus)", lx, y, 92, kBuy, s -> kBuy = s);
+        fBuy = field("Sofortkauf", lx, y, 92, kBuy, s -> kBuy = s);
         fRes = field("Mindestpreis", lx + 98, y, 92, kRes, s -> kRes = s); y += 22;
 
         button(() -> "Aus Hand", () -> {
@@ -73,7 +73,7 @@ public class AuctionScreen extends Screen {
         toggle("Letzte Gebote im HUD", () -> c.aucFeed, v -> c.aucFeed = v, rx, ry, tw); ry += 17;
         toggle("Warteschlange automatisch", () -> c.aucAutoQueue, v -> c.aucAutoQueue = v, rx, ry, tw); ry += 17;
         toggle("Anti-Snipe", () -> c.aucAntiSnipe, v -> c.aucAntiSnipe = v, rx, ry, tw); ry += 17;
-        toggle("Ton bei Höchstgebot", () -> c.sound, v -> c.sound = v, rx, ry, tw); ry += 21;
+        toggle("Ton bei Höchstgebot", () -> c.sound, v -> c.sound = v, rx, ry, tw); ry += 29;
 
         numField("Mindest-Erhöhung", rx, ry, Auction.fmt(c.aucMinRaise), s -> { long v = Auction.parseInput(s); if (v >= 1) { c.aucMinRaise = v; c.save(); } });
         numField("Snipe: letzte s", rx + 98, ry, String.valueOf(c.aucSnipeWindow), s -> { int v = parseInt(s); if (v >= 1) { c.aucSnipeWindow = v; c.save(); } });
