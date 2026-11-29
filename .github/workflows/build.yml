@@ -1,7 +1,9 @@
-name: Build
+name: Build LiqMC Mod
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -17,5 +19,12 @@ jobs:
       - run: gradle build --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: liqmc-gambling
-          path: build/libs/*.jar
+          name: liqmc-mod
+          path: build/libs/liqmc-mod-*[0-9].jar
+      - name: Release (fuer das Auto-Update der Mod)
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest build/libs/liqmc-mod-*[0-9].jar --title "LiqMC Mod" --notes "Neueste Version der LiqMC Mod (Auktion + Gamble)."

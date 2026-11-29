@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "id": "liqmc_gambling",
+  "id": "liqmc_mod",
   "version": "${version}",
-  "name": "LiqMC Gambling",
-  "description": "Nur Gambling: Einsatz, Profit, Win/Lose. Kein Menü.",
+  "name": "LiqMC Mod",
+  "description": "Auktion + Gamble für WindSMP (Zahlungen erkennen, /win /lose /payback, /action). Aktualisiert sich automatisch von GitHub.",
   "authors": ["xToasty_"],
   "license": "All-Rights-Reserved",
   "environment": "client",
   "entrypoints": {
-    "client": ["de.ventlukas.liqmc.LiqGamble"]
+    "client": ["de.ventlukas.liqmc.LiqMod"]
   },
   "depends": {
     "fabricloader": ">=0.18.1",
