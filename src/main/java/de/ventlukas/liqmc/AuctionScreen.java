@@ -100,13 +100,10 @@ public class AuctionScreen extends Screen {
 
     private TextFieldWidget field(String label, int x, int y, int w, String val, Consumer<String> onChange) {
         labels.add(new Object[]{label, x, y - 10});
-        TextFieldWidget f = new TextFieldWidget(textRenderer, x + 4, y + 4, w - 8, 12, Text.literal(label));
-        f.setDrawsBackground(false);
+        TextFieldWidget f = new TextFieldWidget(textRenderer, x, y, w, 16, Text.literal(label));
         f.setMaxLength(80);
         f.setText(val);
         f.setChangedListener(onChange);
-        final int fx = x, fy = y, fww = w;
-        addDrawable((dc, mx, my, dl) -> Theme.fieldBg(dc, fx, fy, fww, 16, f.isFocused()));
         addDrawableChild(f);
         return f;
     }
@@ -114,14 +111,13 @@ public class AuctionScreen extends Screen {
     private void numField(String label, int x, int y, String val, Consumer<String> onChange) { field(label, x, y, 94, val, onChange); }
 
     private void button(Supplier<String> label, Runnable action, int x, int y, int w, int h, Supplier<Integer> color) {
-        ButtonWidget b = ButtonWidget.builder(Text.empty(), bt -> action.run()).dimensions(x, y, w, h).build();
-        b.setAlpha(0f);
+        ButtonWidget b = ButtonWidget.builder(Text.literal(label.get()), bt -> action.run()).dimensions(x, y, w, h).build();
         addDrawableChild(b);
         btns.add(new Btn(b, label, color));
     }
 
     private void toggle(String label, Supplier<Boolean> get, Consumer<Boolean> set, int x, int y, int w) {
-        button(() -> label, () -> { set.accept(!get.get()); Config.get().save(); }, x, y, w, 15, () -> get.get() ? -1 : -2);
+        button(() -> label + ": " + (get.get() ? "§aAN" : "§cAUS"), () -> { set.accept(!get.get()); Config.get().save(); }, x, y, w, 15, () -> 0);
     }
 
     // ---------- Aktionen ----------
@@ -159,10 +155,9 @@ public class AuctionScreen extends Screen {
     // ---------- Zeichnen ----------
     @Override
     public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        ctx.fillGradient(0, 0, width, height,
-            Theme.alpha(Theme.lerp(0xFF05030C, Theme.PURPLE, 0.15f), 0xC8),
-            Theme.alpha(Theme.lerp(0xFF05030C, Theme.BLUE, 0.18f), 0xC8));
+        super.renderBackground(ctx, mouseX, mouseY, delta);
         Theme.panel(ctx, left, top, W, H);
+        Theme.roundOutline(ctx, left, top, W, H, 0, 0xFF000000);
         Logo.draw(ctx, left + 10, top + 8, 18);
         Theme.gradientText(ctx, textRenderer, "LiqMC Auktion", left + 33, top + 10);
         ctx.drawTextWithShadow(textRenderer, status(), left + 33, top + 20, Auction.active ? Theme.GOOD : Theme.MUTED);
@@ -179,25 +174,9 @@ public class AuctionScreen extends Screen {
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
+        for (Btn b : btns) b.w().setMessage(Text.literal(b.label().get()));
         super.render(ctx, mouseX, mouseY, delta);
         for (Object[] l : labels) ctx.drawTextWithShadow(textRenderer, (String) l[0], (int) l[1] + 1, (int) l[2], Theme.MUTED);
-        for (Btn b : btns) {
-            ButtonWidget w = b.w();
-            boolean hov = w.isHovered();
-            int col = b.color().get();
-            if (col == -1 || col == -2) { // Schalter-Zeile
-                boolean on = col == -1;
-                if (hov) Theme.roundRectExact(ctx, w.getX() - 2, w.getY() - 1, w.getWidth() + 4, w.getHeight() + 2, 6, Theme.alpha(0xFFFFFFFF, 0x18));
-                ctx.drawTextWithShadow(textRenderer, b.label().get(), w.getX(), w.getY() + 4, Theme.TEXT);
-                Theme.toggleSwitch(ctx, w.getX() + w.getWidth() - 24, w.getY() + 1, on);
-                continue;
-            }
-            Theme.roundRectExact(ctx, w.getX(), w.getY(), w.getWidth(), w.getHeight(), w.getHeight() / 2,
-                Theme.alpha(Theme.lerp(0xFF06140C, col, hov ? 0.55f : 0.32f), 0xF0));
-            Theme.roundOutline(ctx, w.getX(), w.getY(), w.getWidth(), w.getHeight(), w.getHeight() / 2, Theme.alpha(col, hov ? 0xFF : 0xA0));
-            String t = textRenderer.trimToWidth(b.label().get(), w.getWidth() - 6);
-            ctx.drawTextWithShadow(textRenderer, t, w.getX() + (w.getWidth() - textRenderer.getWidth(t)) / 2, w.getY() + (w.getHeight() - 8) / 2 + 1, Theme.TEXT);
-        }
         // HUD-Größe zwischen − und +
         String sc = String.format(java.util.Locale.ROOT, "%.1fx", Config.get().hudScale);
         ctx.drawTextWithShadow(textRenderer, sc, left + 216 + 158 - textRenderer.getWidth(sc) / 2, scaleY + 4, Theme.TEXT);
