@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "liqmc_gambling",
+  "version": "${version}",
+  "name": "LiqMC Gambling",
+  "description": "Nur Gambling: Einsatz, Profit, Win/Lose. Kein Menü.",
+  "authors": ["xToasty_"],
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["de.ventlukas.liqmc.LiqGamble"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
