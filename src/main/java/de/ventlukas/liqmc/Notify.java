@@ -15,7 +15,9 @@ public final class Notify {
 
     private Notify() {}
 
+    /** Toasts unten rechts sind aus (gewünscht): push macht nichts mehr. */
     public static synchronized void push(String title, String msg, int color) {
+        if (true) return;
         LIST.add(new T(title, msg, System.currentTimeMillis(), color));
         while (LIST.size() > 5) LIST.remove(0);
     }

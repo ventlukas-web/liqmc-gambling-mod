@@ -90,7 +90,6 @@ public class Hud {
         renderConfetti(ctx, mc, dt);
         renderOverlay(ctx, tr, mc);
         renderWinner(ctx, tr, mc);
-        Notify.render(ctx, tr, mc);
     }
 
     private static void renderStats(DrawContext ctx, TextRenderer tr, MinecraftClient mc, Config cfg) {

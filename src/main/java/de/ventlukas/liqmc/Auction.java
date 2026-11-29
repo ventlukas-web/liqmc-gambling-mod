@@ -93,7 +93,6 @@ public final class Auction {
     /** Neue Info: als Pille unten rechts (reinfliegend); lange Texte zusätzlich im Chat. */
     public static void info(String s) {
         Config c = Config.get();
-        if (c.notify && s.length() <= 90) { Notify.push(pillTitle(s), pillMsg(s), pillColor(s)); return; }
         info(Text.literal(s).formatted(Formatting.GREEN));
     }
 

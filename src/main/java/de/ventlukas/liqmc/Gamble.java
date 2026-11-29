@@ -24,7 +24,6 @@ public final class Gamble {
         if (text == null) return;
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player == null) return;
-        if (Config.get().notify && text.length() <= 70) { Notify.push("LiqMC", text, Theme.PURPLE); return; }
         chatLong(text);
     }
 
@@ -85,7 +84,6 @@ public final class Gamble {
         } else {
             Stats.pending.put(player, amount);
             Stats.pendingAt.put(player, System.currentTimeMillis());
-            chat(player + " zahlt " + Stats.fmt(amount));
         }
         Stats.income += amount;
         Stats.lastPayer = player;
@@ -166,7 +164,6 @@ public final class Gamble {
             String pl = (String) e[0]; long amount = (Long) e[1];
             autoPaying = true;
             try { mc.player.networkHandler.sendChatCommand("pay " + pl + " " + amount); } finally { autoPaying = false; }
-            chat("Auszahlung: /pay " + pl + " " + Stats.fmt(amount));
             nextPay = now + delay;
             if (delay > 0) break;
         }

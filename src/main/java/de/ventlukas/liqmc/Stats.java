@@ -30,7 +30,7 @@ public class Stats {
         pendingAt.keySet().removeIf(k -> !pending.containsKey(k));
         lastWarn.keySet().removeIf(k -> !pending.containsKey(k));
         for (String n : pending.keySet()) pendingAt.putIfAbsent(n, now);
-        if (cfg.waitWarnSec <= 0) return;
+        if (true) return; // Warte-Hinweise aus (gewünscht)
         for (String n : pending.keySet()) {
             long since = Math.max(pendingAt.get(n), lastWarn.getOrDefault(n, 0L));
             if (now - since < cfg.waitWarnSec * 1000L) continue;
