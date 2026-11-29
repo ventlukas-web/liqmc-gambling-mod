@@ -236,7 +236,6 @@ public final class Gamble {
     private static void effect(boolean win, String player, long amount) {
         Config cfg = Config.get();
         Hud.flash(win ? Theme.GOOD : Theme.BAD);
-        if (cfg.effects) Hud.overlay(win, win ? "GEWONNEN" : "VERLOREN", player + "  ·  " + Stats.fmt(amount));
         if (cfg.sound) playId(win ? "entity.player.levelup" : "entity.villager.no");
     }
 
