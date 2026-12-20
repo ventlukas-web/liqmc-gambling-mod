@@ -1,8 +1,8 @@
 package de.ventlukas.liqmc;
 
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.ChatScreen;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ChatScreen;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.Map;
@@ -21,8 +21,8 @@ public final class ChatDrag {
             dragId = null; wasDown = true; // Klick, der den Chat geoeffnet hat, nicht als Griff werten
             ScreenEvents.afterRender(screen).register((s, ctx, mx, my, delta) -> {
                 if (!Config.get().chatDrag) return;
-                MinecraftClient mc = MinecraftClient.getInstance();
-                boolean down = GLFW.glfwGetMouseButton(mc.getWindow().getHandle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+                Minecraft mc = Minecraft.getInstance();
+                boolean down = GLFW.glfwGetMouseButton(mc.getWindow().handle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
                 Config cfg = Config.get();
                 int width = s.width, height = s.height;
                 if (down && !wasDown) {

@@ -1,14 +1,13 @@
 package de.ventlukas.liqmc;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.registry.Registries;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Identifier;
-
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
 
 /**
  * Gamble wie früher im Toasty Client: Zahlungen an dich werden erkannt und warten in der Liste,
@@ -22,22 +21,22 @@ public final class Gamble {
     // ---------- Chat ----------
     public static void chat(String text) {
         if (text == null) return;
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         chatLong(text);
     }
 
     public static void chatLong(String text) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || text == null) return;
-        mc.player.sendMessage(Text.literal("[LiqMC] ").formatted(Formatting.DARK_GREEN)
-            .append(Text.literal(text).formatted(Formatting.GREEN)), false);
+        mc.player.displayClientMessage(Component.literal("[LiqMC] ").withStyle(ChatFormatting.DARK_GREEN)
+            .append(Component.literal(text).withStyle(ChatFormatting.GREEN)), false);
     }
 
     public static void playId(String id) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
-        SoundEvent ev = Registries.SOUND_EVENT.get(Identifier.of("minecraft", id));
+        SoundEvent ev = BuiltInRegistries.SOUND_EVENT.getValue(Identifier.fromNamespaceAndPath("minecraft", id));
         if (ev != null) mc.player.playSound(ev, 1.0f, 1.0f);
     }
 
@@ -156,14 +155,14 @@ public final class Gamble {
     public static void payTick() {
         if (PAYQ.isEmpty()) return;
         long now = System.currentTimeMillis();
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null || mc.player.networkHandler == null) { PAYQ.clear(); return; }
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.player.connection == null) { PAYQ.clear(); return; }
         int delay = Math.max(0, Config.get().payDelayMs);
         while (!PAYQ.isEmpty() && now >= nextPay) {
             Object[] e = PAYQ.poll();
             String pl = (String) e[0]; long amount = (Long) e[1];
             autoPaying = true;
-            try { mc.player.networkHandler.sendChatCommand("pay " + pl + " " + amount); } finally { autoPaying = false; }
+            try { mc.player.connection.sendCommand("pay " + pl + " " + amount); } finally { autoPaying = false; }
             nextPay = now + delay;
             if (delay > 0) break;
         }

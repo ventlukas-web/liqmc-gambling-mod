@@ -41,13 +41,13 @@ public final class AuctionCmd {
             .then(ClientCommandManager.literal("hand")
                 .then(ClientCommandManager.argument("startgebot", StringArgumentType.word())
                     .then(ClientCommandManager.argument("dauer", StringArgumentType.word()).executes(c -> {
-                        var p = net.minecraft.client.MinecraftClient.getInstance().player;
-                        if (p == null || p.getMainHandStack().isEmpty()) return ok("Du hältst kein Item in der Hand.");
+                        var p = net.minecraft.client.Minecraft.getInstance().player;
+                        if (p == null || p.getMainHandItem().isEmpty()) return ok("Du hältst kein Item in der Hand.");
                         long st = Auction.parseInput(StringArgumentType.getString(c, "startgebot"));
                         int sec = Auction.parseDuration(StringArgumentType.getString(c, "dauer"));
                         if (st < 0) return ok("Startgebot ungültig (z. B. 500k, 1.5m, 2000).");
                         if (sec < 0) return ok("Dauer ungültig (z. B. 90, 90s, 2m, 1m30s).");
-                        return ok(Auction.start(describe(p.getMainHandStack()), st, sec));
+                        return ok(Auction.start(describe(p.getMainHandItem()), st, sec));
                     }))))
             .then(ClientCommandManager.literal("end").executes(c -> ok(Auction.end(false))))
             .then(ClientCommandManager.literal("cancel").executes(c -> ok(Auction.end(true))))
@@ -156,8 +156,8 @@ public final class AuctionCmd {
 
 
     /** "Elytra", "64x Diamond" – Item aus der Hand als Auktionsname. */
-    static String describe(net.minecraft.item.ItemStack st) {
-        String n = st.getName().getString();
+    static String describe(net.minecraft.world.item.ItemStack st) {
+        String n = st.getHoverName().getString();
         return st.getCount() > 1 ? st.getCount() + "x " + n : n;
     }
 }

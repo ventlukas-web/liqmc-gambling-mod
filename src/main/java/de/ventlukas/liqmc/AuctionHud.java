@@ -1,13 +1,12 @@
 package de.ventlukas.liqmc;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.RenderTickCounter;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
 
 /**
  * Auktions-HUD: Karte mit Logo, Item, Zeitbalken, Höchstgebot, Mindestgebot, Sofortkauf/Mindestpreis,
@@ -18,12 +17,12 @@ public final class AuctionHud {
 
     private record Row(String l, String r, int color) {}
 
-    public static void render(DrawContext ctx, RenderTickCounter tick) {
+    public static void render(GuiGraphics ctx, DeltaTracker tick) {
         Config c = Config.get();
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.options.hudHidden || !c.aucHud) return;
-                TextRenderer tr = mc.textRenderer;
-        boolean editing = mc.currentScreen instanceof net.minecraft.client.gui.screen.ChatScreen;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.options.hideGui || !c.aucHud) return;
+                Font tr = mc.font;
+        boolean editing = mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen;
         if (!Auction.active && Auction.queue.isEmpty() && editing) {
             preview(ctx, tr, mc, c);
             return;
@@ -36,8 +35,8 @@ public final class AuctionHud {
         } else idleCard(ctx, tr, mc, c);
     }
 
-    private static float[] defaultPos(MinecraftClient mc, Config c, float fw, float fh) {
-        int sw = mc.getWindow().getScaledWidth(), sh = mc.getWindow().getScaledHeight();
+    private static float[] defaultPos(Minecraft mc, Config c, float fw, float fh) {
+        int sw = mc.getWindow().getGuiScaledWidth(), sh = mc.getWindow().getGuiScaledHeight();
         return switch (c.aucCorner) {
             case "top_left" -> new float[]{6, 6};
             case "top_right" -> new float[]{sw - fw - 6, 6};
@@ -47,7 +46,7 @@ public final class AuctionHud {
         };
     }
 
-    private static void card(DrawContext ctx, TextRenderer tr, MinecraftClient mc, Config c) {
+    private static void card(GuiGraphics ctx, Font tr, Minecraft mc, Config c) {
         long now = System.currentTimeMillis();
         long left = Auction.left();
         boolean urgent = left < 10_000 && !Auction.paused;
@@ -88,18 +87,18 @@ public final class AuctionHud {
         String title = Auction.item;
         String time = Auction.paused ? "PAUSE" : Auction.mmss(left);
         int pad = 7;
-        int w = Math.max(150, Math.min(240, tr.getWidth(title) + 12 + tr.getWidth(time) * 2 + 16));
-        for (Row r : rows) w = Math.max(w, Math.min(260, tr.getWidth(r.l()) + 14 + tr.getWidth(r.r())));
-        for (Row r : feed) w = Math.max(w, Math.min(260, tr.getWidth(r.l()) + 14 + tr.getWidth(r.r())));
+        int w = Math.max(150, Math.min(240, tr.width(title) + 12 + tr.width(time) * 2 + 16));
+        for (Row r : rows) w = Math.max(w, Math.min(260, tr.width(r.l()) + 14 + tr.width(r.r())));
+        for (Row r : feed) w = Math.max(w, Math.min(260, tr.width(r.l()) + 14 + tr.width(r.r())));
         int h = pad + 12 + 4 + 16 + 6 + rows.size() * 11 + (feed.isEmpty() ? 0 : 14 + feed.size() * 10) + (next == null ? 0 : 13) + pad - 2;
         int bw = w + pad * 2;
 
         float s = c.hudScale;
         float[] d = defaultPos(mc, c, bw * s, h * s);
         float[] pos = Hud.place("auction", d[0], d[1], bw * s, h * s, mc);
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(pos[0], pos[1]);
-        ctx.getMatrices().scale(s, s);
+        ctx.pose().pushMatrix();
+        ctx.pose().translate(pos[0], pos[1]);
+        ctx.pose().scale(s, s);
 
         Theme.panel(ctx, 0, 0, bw, h);
         boolean flash = now < Auction.flashUntil;
@@ -109,16 +108,16 @@ public final class AuctionHud {
         // Kopfzeile: Logo + "AUKTION" + Zeit gross rechts
         Logo.draw(ctx, pad, pad, 10);
         Theme.gradientText(ctx, tr, "AUKTION", pad + 14, pad + 1);
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(pad + w, pad - 1);
-        ctx.getMatrices().scale(1.5f, 1.5f);
-        ctx.drawTextWithShadow(tr, time, -tr.getWidth(time), 0, urgent ? Theme.BAD : Auction.paused ? Theme.MUTED : Theme.TEXT);
-        ctx.getMatrices().popMatrix();
+        ctx.pose().pushMatrix();
+        ctx.pose().translate(pad + w, pad - 1);
+        ctx.pose().scale(1.5f, 1.5f);
+        ctx.drawString(tr, time, -tr.width(time), 0, urgent ? Theme.BAD : Auction.paused ? Theme.MUTED : Theme.TEXT);
+        ctx.pose().popMatrix();
 
         // Item-Name
         int y = pad + 16;
-        String t = tr.getWidth(title) > w ? tr.trimToWidth(title, w - 6) + "…" : title;
-        ctx.drawTextWithShadow(tr, t, pad, y, Theme.BLUE);
+        String t = tr.width(title) > w ? tr.plainSubstrByWidth(title, w - 6) + "…" : title;
+        ctx.drawString(tr, t, pad, y, Theme.BLUE);
         y += 12;
 
         // Zeitbalken
@@ -130,50 +129,50 @@ public final class AuctionHud {
         y += 10;
 
         for (Row r : rows) {
-            ctx.drawTextWithShadow(tr, r.l(), pad, y, Theme.MUTED);
-            ctx.drawTextWithShadow(tr, r.r(), pad + w - tr.getWidth(r.r()), y, r.color());
+            ctx.drawString(tr, r.l(), pad, y, Theme.MUTED);
+            ctx.drawString(tr, r.r(), pad + w - tr.width(r.r()), y, r.color());
             y += 11;
         }
         if (!feed.isEmpty()) {
             y += 3;
             ctx.fill(pad, y, pad + w, y + 1, Theme.alpha(0xFFFFFFFF, 0x30));
             y += 4;
-            ctx.drawTextWithShadow(tr, "Letzte Gebote", pad, y, Theme.MUTED);
+            ctx.drawString(tr, "Letzte Gebote", pad, y, Theme.MUTED);
             y += 10;
             for (Row r : feed) {
-                ctx.drawTextWithShadow(tr, r.l(), pad, y, r.color());
-                ctx.drawTextWithShadow(tr, r.r(), pad + w - tr.getWidth(r.r()), y, Theme.TEXT);
+                ctx.drawString(tr, r.l(), pad, y, r.color());
+                ctx.drawString(tr, r.r(), pad + w - tr.width(r.r()), y, Theme.TEXT);
                 y += 10;
             }
         }
         if (next != null) {
             y += 3;
-            ctx.drawTextWithShadow(tr, tr.trimToWidth(next, w), pad, y, Theme.MUTED);
+            ctx.drawString(tr, tr.plainSubstrByWidth(next, w), pad, y, Theme.MUTED);
         }
-        ctx.getMatrices().popMatrix();
+        ctx.pose().popMatrix();
     }
 
     /** Platzhalter im HUD-Editor, damit man das Auktions-HUD auch ohne laufende Auktion verschieben kann. */
-    private static void preview(DrawContext ctx, TextRenderer tr, MinecraftClient mc, Config c) {
+    private static void preview(GuiGraphics ctx, Font tr, Minecraft mc, Config c) {
         int pad = 7, w = 160, h = 76, bw = w + pad * 2;
         float s = c.hudScale;
         float[] d = defaultPos(mc, c, bw * s, h * s);
         float[] pos = Hud.place("auction", d[0], d[1], bw * s, h * s, mc);
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(pos[0], pos[1]);
-        ctx.getMatrices().scale(s, s);
+        ctx.pose().pushMatrix();
+        ctx.pose().translate(pos[0], pos[1]);
+        ctx.pose().scale(s, s);
         Theme.panel(ctx, 0, 0, bw, h);
         Logo.draw(ctx, pad, pad, 10);
         Theme.gradientText(ctx, tr, "AUKTION", pad + 14, pad + 1);
-        ctx.drawTextWithShadow(tr, "Vorschau", pad + w - tr.getWidth("Vorschau"), pad + 1, Theme.MUTED);
-        ctx.drawTextWithShadow(tr, "Hier erscheint das", pad, pad + 20, Theme.TEXT);
-        ctx.drawTextWithShadow(tr, "Auktions-HUD.", pad, pad + 31, Theme.TEXT);
-        ctx.drawTextWithShadow(tr, "Ziehen zum Verschieben", pad, pad + 50, Theme.MUTED);
-        ctx.getMatrices().popMatrix();
+        ctx.drawString(tr, "Vorschau", pad + w - tr.width("Vorschau"), pad + 1, Theme.MUTED);
+        ctx.drawString(tr, "Hier erscheint das", pad, pad + 20, Theme.TEXT);
+        ctx.drawString(tr, "Auktions-HUD.", pad, pad + 31, Theme.TEXT);
+        ctx.drawString(tr, "Ziehen zum Verschieben", pad, pad + 50, Theme.MUTED);
+        ctx.pose().popMatrix();
     }
 
     /** Keine Auktion: kleine Karte mit letzter Auktion, Erlös und Start-Hinweis (an/aus mit K). */
-    private static void idleCard(DrawContext ctx, TextRenderer tr, MinecraftClient mc, Config c) {
+    private static void idleCard(GuiGraphics ctx, Font tr, Minecraft mc, Config c) {
         List<Row> rows = new ArrayList<>();
         rows.add(new Row("Status", "keine Auktion", Theme.MUTED));
         List<Auction.Entry> h = Auction.history();
@@ -187,53 +186,53 @@ public final class AuctionHud {
             rows.add(new Row("Erlös gesamt", Auction.fmt(sum) + "  ·  " + sold + " verkauft", Theme.TEXT));
         }
         String hint1 = "/action start <start> <dauer> <item>", hint2 = "K = Auktions-Menü";
-        int pad = 7, w = Math.max(150, tr.getWidth(hint1));
-        for (Row r : rows) w = Math.max(w, Math.min(260, tr.getWidth(r.l()) + 14 + tr.getWidth(r.r())));
+        int pad = 7, w = Math.max(150, tr.width(hint1));
+        for (Row r : rows) w = Math.max(w, Math.min(260, tr.width(r.l()) + 14 + tr.width(r.r())));
         int h2 = pad + 16 + rows.size() * 11 + 4 + 20 + pad - 2, bw = w + pad * 2;
         float s = c.hudScale;
         float[] d = defaultPos(mc, c, bw * s, h2 * s);
         float[] pos = Hud.place("auction", d[0], d[1], bw * s, h2 * s, mc);
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(pos[0], pos[1]);
-        ctx.getMatrices().scale(s, s);
+        ctx.pose().pushMatrix();
+        ctx.pose().translate(pos[0], pos[1]);
+        ctx.pose().scale(s, s);
         Theme.panel(ctx, 0, 0, bw, h2);
         Logo.draw(ctx, pad, pad, 10);
         Theme.gradientText(ctx, tr, "AUKTION", pad + 14, pad + 1);
         int y = pad + 16;
         for (Row r : rows) {
-            ctx.drawTextWithShadow(tr, r.l(), pad, y, Theme.MUTED);
-            String rv = tr.getWidth(r.r()) > w - tr.getWidth(r.l()) - 14 ? tr.trimToWidth(r.r(), w - tr.getWidth(r.l()) - 20) + "…" : r.r();
-            ctx.drawTextWithShadow(tr, rv, pad + w - tr.getWidth(rv), y, r.color());
+            ctx.drawString(tr, r.l(), pad, y, Theme.MUTED);
+            String rv = tr.width(r.r()) > w - tr.width(r.l()) - 14 ? tr.plainSubstrByWidth(r.r(), w - tr.width(r.l()) - 20) + "…" : r.r();
+            ctx.drawString(tr, rv, pad + w - tr.width(rv), y, r.color());
             y += 11;
         }
         y += 3;
         ctx.fill(pad, y, pad + w, y + 1, Theme.alpha(0xFFFFFFFF, 0x30));
         y += 4;
-        ctx.drawTextWithShadow(tr, tr.trimToWidth(hint1, w), pad, y, Theme.MUTED);
-        ctx.drawTextWithShadow(tr, hint2, pad, y + 10, Theme.MUTED);
-        ctx.getMatrices().popMatrix();
+        ctx.drawString(tr, tr.plainSubstrByWidth(hint1, w), pad, y, Theme.MUTED);
+        ctx.drawString(tr, hint2, pad, y + 10, Theme.MUTED);
+        ctx.pose().popMatrix();
     }
 
-    private static void queueCard(DrawContext ctx, TextRenderer tr, MinecraftClient mc, Config c) {
+    private static void queueCard(GuiGraphics ctx, Font tr, Minecraft mc, Config c) {
         long in = Auction.queueStartsIn();
         String l1 = "Nächste Auktion: " + Auction.queue.get(0).item();
         String l2 = (in >= 0 ? "startet in " + Auction.mmss(in) : "/action queue next zum Starten") + "  ·  " + Auction.queue.size() + " in der Warteschlange";
-        int pad = 6, w = Math.min(240, Math.max(tr.getWidth(l1) + 14, tr.getWidth(l2))), h = pad * 2 + 20, bw = w + pad * 2;
+        int pad = 6, w = Math.min(240, Math.max(tr.width(l1) + 14, tr.width(l2))), h = pad * 2 + 20, bw = w + pad * 2;
         float s = c.hudScale;
         float[] d = defaultPos(mc, c, bw * s, h * s);
         float[] pos = Hud.place("auction", d[0], d[1], bw * s, h * s, mc);
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(pos[0], pos[1]);
-        ctx.getMatrices().scale(s, s);
+        ctx.pose().pushMatrix();
+        ctx.pose().translate(pos[0], pos[1]);
+        ctx.pose().scale(s, s);
         Theme.panel(ctx, 0, 0, bw, h);
         Logo.draw(ctx, pad, pad, 9);
-        ctx.drawTextWithShadow(tr, tr.trimToWidth(l1, w - 12), pad + 12, pad, Theme.BLUE);
-        ctx.drawTextWithShadow(tr, tr.trimToWidth(l2, w), pad, pad + 11, Theme.MUTED);
-        ctx.getMatrices().popMatrix();
+        ctx.drawString(tr, tr.plainSubstrByWidth(l1, w - 12), pad + 12, pad, Theme.BLUE);
+        ctx.drawString(tr, tr.plainSubstrByWidth(l2, w), pad, pad + 11, Theme.MUTED);
+        ctx.pose().popMatrix();
     }
 
     /** Letzte 5 Sekunden: große Zahl in der Bildschirmmitte, oben. */
-    private static void bigCountdown(DrawContext ctx, TextRenderer tr, MinecraftClient mc) {
+    private static void bigCountdown(GuiGraphics ctx, Font tr, Minecraft mc) {
         if (Auction.paused) return;
         long left = Auction.left();
         if (left > 5000 || left <= 0) return;
@@ -242,11 +241,11 @@ public final class AuctionHud {
         float scale = 3.0f + 1.5f * part;
         int alpha = (int) (110 + 145 * part);
         String s = String.valueOf(sec);
-        int sw = mc.getWindow().getScaledWidth();
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(sw / 2f, 38);
-        ctx.getMatrices().scale(scale, scale);
-        ctx.drawTextWithShadow(tr, s, -tr.getWidth(s) / 2, 0, Theme.alpha(sec <= 3 ? Theme.BAD : Theme.BLUE, alpha));
-        ctx.getMatrices().popMatrix();
+        int sw = mc.getWindow().getGuiScaledWidth();
+        ctx.pose().pushMatrix();
+        ctx.pose().translate(sw / 2f, 38);
+        ctx.pose().scale(scale, scale);
+        ctx.drawString(tr, s, -tr.width(s) / 2, 0, Theme.alpha(sec <= 3 ? Theme.BAD : Theme.BLUE, alpha));
+        ctx.pose().popMatrix();
     }
 }

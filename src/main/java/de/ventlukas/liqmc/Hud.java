@@ -1,13 +1,12 @@
 package de.ventlukas.liqmc;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.RenderTickCounter;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
 
 /** Gamble-HUD wie früher im Toasty Client: Stats-Karte, Zahlungs-Liste, GEWONNEN/VERLOREN-Banner, Gewinner-Popup, Konfetti, Toasts. */
 public class Hud {
@@ -17,8 +16,8 @@ public class Hud {
     /** Zuletzt gezeichnete Position/Größe je HUD-Element {x, y, w, h} (für das Verschieben im Chat). */
     public static final java.util.Map<String, float[]> BOUNDS = new java.util.LinkedHashMap<>();
 
-    static float[] place(String id, float defX, float defY, float bw, float bh, MinecraftClient mc) {
-        int sw = mc.getWindow().getScaledWidth(), sh = mc.getWindow().getScaledHeight();
+    static float[] place(String id, float defX, float defY, float bw, float bh, Minecraft mc) {
+        int sw = mc.getWindow().getGuiScaledWidth(), sh = mc.getWindow().getGuiScaledHeight();
         float[] f = Config.get().hudPos.get(id);
         float x = (f != null && f.length >= 2) ? f[0] * sw : defX;
         float y = (f != null && f.length >= 2) ? f[1] * sh : defY;
@@ -62,8 +61,8 @@ public class Hud {
     }
 
     private static void burst(int n, float spreadY, float vx, float vy0, float vyR, boolean gold) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        int w = mc.getWindow().getScaledWidth();
+        Minecraft mc = Minecraft.getInstance();
+        int w = mc.getWindow().getGuiScaledWidth();
         for (int i = 0; i < n; i++) {
             P p = new P();
             p.x = RND.nextFloat() * w; p.y = -10 - RND.nextFloat() * spreadY;
@@ -74,17 +73,17 @@ public class Hud {
         }
     }
 
-    public static void render(DrawContext ctx, RenderTickCounter tick) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+    public static void render(GuiGraphics ctx, DeltaTracker tick) {
+        Minecraft mc = Minecraft.getInstance();
         float[] auc = BOUNDS.get("auction");
         BOUNDS.clear();
         if (auc != null) BOUNDS.put("auction", auc);
         long nowN = System.nanoTime();
         float dt = Math.min(0.1f, (nowN - lastNano) / 1e9f);
         lastNano = nowN;
-        if (mc.options.hudHidden) return;
+        if (mc.options.hideGui) return;
         Config cfg = Config.get();
-        TextRenderer tr = mc.textRenderer;
+        Font tr = mc.font;
         if (cfg.hud) renderStats(ctx, tr, mc, cfg);
         if (cfg.payHud) renderPay(ctx, tr, mc, cfg);
         renderConfetti(ctx, mc, dt);
@@ -92,7 +91,7 @@ public class Hud {
         renderWinner(ctx, tr, mc);
     }
 
-    private static void renderStats(DrawContext ctx, TextRenderer tr, MinecraftClient mc, Config cfg) {
+    private static void renderStats(GuiGraphics ctx, Font tr, Minecraft mc, Config cfg) {
         List<String[]> rows = new ArrayList<>();
         rows.add(new String[]{"Einnahmen", Stats.fmt(Stats.income)});
         rows.add(new String[]{"Auszahlung", Stats.fmt(Stats.payouts)});
@@ -102,14 +101,14 @@ public class Hud {
         rows.add(new String[]{"Offen", String.valueOf(Stats.pending.size() + Stats.queuedCount())});
 
         String title = "LiqMC Gamble";
-        int w = tr.getWidth(title) + 14;
-        for (String[] r : rows) w = Math.max(w, tr.getWidth(r[0]) + 14 + tr.getWidth(r[1]));
+        int w = tr.width(title) + 14;
+        for (String[] r : rows) w = Math.max(w, tr.width(r[0]) + 14 + tr.width(r[1]));
         int pad = 6, h = 18 + rows.size() * 11 + pad - 2;
 
         float[] pos = place("stats", 6, 6, (w + pad * 2) * cfg.hudScale, h * cfg.hudScale, mc);
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(pos[0], pos[1]);
-        ctx.getMatrices().scale(cfg.hudScale, cfg.hudScale);
+        ctx.pose().pushMatrix();
+        ctx.pose().translate(pos[0], pos[1]);
+        ctx.pose().scale(cfg.hudScale, cfg.hudScale);
         Theme.panel(ctx, 0, 0, w + pad * 2, h);
         Logo.draw(ctx, pad, 5, 10);
         Theme.gradientText(ctx, tr, title, pad + 14, 6);
@@ -117,19 +116,19 @@ public class Hud {
         for (String[] r : rows) {
             int vc = Theme.TEXT;
             if (r[0].equals("Profit")) vc = Stats.profit() >= 0 ? Theme.GOOD : Theme.BAD;
-            ctx.drawTextWithShadow(tr, r[0], pad, y, Theme.MUTED);
-            ctx.drawTextWithShadow(tr, r[1], w + pad - tr.getWidth(r[1]), y, vc);
+            ctx.drawString(tr, r[0], pad, y, Theme.MUTED);
+            ctx.drawString(tr, r[1], w + pad - tr.width(r[1]), y, vc);
             y += 11;
         }
         if (System.currentTimeMillis() < flashUntil)
             Theme.roundOutline(ctx, 0, 0, w + pad * 2, h, 6, Theme.alpha(flashColor, 0xFF));
-        ctx.getMatrices().popMatrix();
+        ctx.pose().popMatrix();
     }
 
     private record Row(String name, String amount, String state, int color) {}
 
     /** Zahlungs-Liste: fertige Zahlungen kurz oben, darunter alle wartenden (jede Zahlung einzeln). */
-    private static void renderPay(DrawContext ctx, TextRenderer tr, MinecraftClient mc, Config cfg) {
+    private static void renderPay(GuiGraphics ctx, Font tr, Minecraft mc, Config cfg) {
         long now = System.currentTimeMillis();
         List<Row> rows = new ArrayList<>();
         List<Stats.Done> d = Stats.done;
@@ -156,30 +155,30 @@ public class Hud {
         if (rows.isEmpty()) rows.add(new Row("keine offenen Zahlungen", "", "", Theme.MUTED));
 
         String title = "Zahlungen";
-        int pad = 6, w = Math.max(110, tr.getWidth(title));
-        for (Row r : rows) w = Math.max(w, tr.getWidth(r.name()) + 10 + tr.getWidth(r.amount()) + 10 + tr.getWidth(r.state()));
+        int pad = 6, w = Math.max(110, tr.width(title));
+        for (Row r : rows) w = Math.max(w, tr.width(r.name()) + 10 + tr.width(r.amount()) + 10 + tr.width(r.state()));
         int h = 18 + rows.size() * 11 + pad - 2, bw = w + pad * 2;
-        int sw = mc.getWindow().getScaledWidth();
+        int sw = mc.getWindow().getGuiScaledWidth();
         float[] pos = place("pay", sw - bw * cfg.hudScale - 6, 6, bw * cfg.hudScale, h * cfg.hudScale, mc);
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(pos[0], pos[1]);
-        ctx.getMatrices().scale(cfg.hudScale, cfg.hudScale);
+        ctx.pose().pushMatrix();
+        ctx.pose().translate(pos[0], pos[1]);
+        ctx.pose().scale(cfg.hudScale, cfg.hudScale);
         Theme.panel(ctx, 0, 0, bw, h);
         Theme.gradientText(ctx, tr, title, pad, 6);
         int y = 18;
         for (Row r : rows) {
-            ctx.drawTextWithShadow(tr, r.name(), pad, y, r.amount().isEmpty() ? r.color() : Theme.TEXT);
+            ctx.drawString(tr, r.name(), pad, y, r.amount().isEmpty() ? r.color() : Theme.TEXT);
             if (!r.amount().isEmpty()) {
-                int sx = pad + w - tr.getWidth(r.state());
-                ctx.drawTextWithShadow(tr, r.state(), sx, y, r.color());
-                ctx.drawTextWithShadow(tr, r.amount(), sx - 10 - tr.getWidth(r.amount()), y, Theme.BLUE);
+                int sx = pad + w - tr.width(r.state());
+                ctx.drawString(tr, r.state(), sx, y, r.color());
+                ctx.drawString(tr, r.amount(), sx - 10 - tr.width(r.amount()), y, Theme.BLUE);
             }
             y += 11;
         }
-        ctx.getMatrices().popMatrix();
+        ctx.pose().popMatrix();
     }
 
-    private static void renderWinner(DrawContext ctx, TextRenderer tr, MinecraftClient mc) {
+    private static void renderWinner(GuiGraphics ctx, Font tr, Minecraft mc) {
         long el = System.currentTimeMillis() - wStart;
         if (el < 0 || el > W_MS) return;
         float t = el / (float) W_MS;
@@ -188,48 +187,48 @@ public class Hud {
         if (alpha < 8) return;
         float in = Math.min(1f, el / 380f);
         float pop = in < 1f ? (float) (1 + 0.18 * Math.sin(in * Math.PI)) * (0.55f + 0.45f * in) : 1f;
-        int sw = mc.getWindow().getScaledWidth(), sh = mc.getWindow().getScaledHeight();
+        int sw = mc.getWindow().getGuiScaledWidth(), sh = mc.getWindow().getGuiScaledHeight();
         float nameScale = 4f;
-        int nameW = (int) (tr.getWidth(wName) * nameScale);
+        int nameW = (int) (tr.width(wName) * nameScale);
         int head = 40;
-        int pw = Math.min(sw - 16, Math.max(Math.max(nameW + head + 50, (int) (tr.getWidth(wSub) * 1.5f) + 60), 260));
+        int pw = Math.min(sw - 16, Math.max(Math.max(nameW + head + 50, (int) (tr.width(wSub) * 1.5f) + 60), 260));
         int ph = 104;
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(sw / 2f, sh * 0.36f);
-        ctx.getMatrices().scale(pop, pop);
+        ctx.pose().pushMatrix();
+        ctx.pose().translate(sw / 2f, sh * 0.36f);
+        ctx.pose().scale(pop, pop);
         int x0 = -pw / 2, y0 = -ph / 2;
         Theme.panel(ctx, x0, y0, pw, ph, Math.max(1, alpha * 19 / 20));
         float pulse = (float) (0.5 + 0.5 * Math.sin(el / 160.0));
         Theme.roundOutline(ctx, x0, y0, pw, ph, 14, Theme.alpha(Theme.lerp(0xFFFFD54A, Theme.PURPLE, pulse), alpha));
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(0, y0 + 9);
-        ctx.getMatrices().scale(1.4f, 1.4f);
-        ctx.drawTextWithShadow(tr, wLabel, -tr.getWidth(wLabel) / 2, 0, Theme.alpha(0xFFFFD54A, alpha));
-        ctx.getMatrices().popMatrix();
+        ctx.pose().pushMatrix();
+        ctx.pose().translate(0, y0 + 9);
+        ctx.pose().scale(1.4f, 1.4f);
+        ctx.drawString(tr, wLabel, -tr.width(wLabel) / 2, 0, Theme.alpha(0xFFFFD54A, alpha));
+        ctx.pose().popMatrix();
         int rowW = head + 10 + nameW;
         int hx = -rowW / 2, hy = y0 + 28;
         boolean drewHead = false;
         try {
-            var ne = mc.getNetworkHandler() == null ? null : mc.getNetworkHandler().getPlayerListEntry(wName);
-            if (ne != null) { net.minecraft.client.gui.PlayerSkinDrawer.draw(ctx, ne.getSkinTextures(), hx, hy, head); drewHead = true; }
+            var ne = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(wName);
+            if (ne != null) { net.minecraft.client.gui.components.PlayerFaceRenderer.draw(ctx, ne.getSkin(), hx, hy, head); drewHead = true; }
         } catch (Throwable ignored) {}
         if (!drewHead) { rowW = nameW; hx = -rowW / 2 - head - 10; }
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(hx + head + 10, hy + 2);
-        ctx.getMatrices().scale(nameScale, nameScale);
+        ctx.pose().pushMatrix();
+        ctx.pose().translate(hx + head + 10, hy + 2);
+        ctx.pose().scale(nameScale, nameScale);
         Theme.gradientText(ctx, tr, wName, 0, 0);
-        ctx.getMatrices().popMatrix();
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(0, y0 + ph - 22);
-        ctx.getMatrices().scale(1.5f, 1.5f);
-        ctx.drawTextWithShadow(tr, wSub, -tr.getWidth(wSub) / 2, 0, Theme.alpha(Theme.TEXT, alpha));
-        ctx.getMatrices().popMatrix();
-        ctx.getMatrices().popMatrix();
+        ctx.pose().popMatrix();
+        ctx.pose().pushMatrix();
+        ctx.pose().translate(0, y0 + ph - 22);
+        ctx.pose().scale(1.5f, 1.5f);
+        ctx.drawString(tr, wSub, -tr.width(wSub) / 2, 0, Theme.alpha(Theme.TEXT, alpha));
+        ctx.pose().popMatrix();
+        ctx.pose().popMatrix();
     }
 
-    private static void renderConfetti(DrawContext ctx, MinecraftClient mc, float dt) {
+    private static void renderConfetti(GuiGraphics ctx, Minecraft mc, float dt) {
         if (parts.isEmpty()) return;
-        int h = mc.getWindow().getScaledHeight();
+        int h = mc.getWindow().getGuiScaledHeight();
         parts.removeIf(p -> p.y > h + 10);
         for (P p : parts) {
             p.x += p.vx * dt; p.y += p.vy * dt;
@@ -238,7 +237,7 @@ public class Hud {
         }
     }
 
-    private static void renderOverlay(DrawContext ctx, TextRenderer tr, MinecraftClient mc) {
+    private static void renderOverlay(GuiGraphics ctx, Font tr, Minecraft mc) {
         long el = System.currentTimeMillis() - ovStart;
         if (el < 0 || el > OV_MS) return;
         float t = el / (float) OV_MS;
@@ -246,18 +245,18 @@ public class Hud {
         float pop = t < 0.15f ? 0.6f + 0.4f * (t / 0.15f) : 1f;
         int alpha = (int) (255 * Math.max(0, Math.min(1, a)));
         if (alpha < 8) return;
-        int sw = mc.getWindow().getScaledWidth(), sh = mc.getWindow().getScaledHeight();
+        int sw = mc.getWindow().getGuiScaledWidth(), sh = mc.getWindow().getGuiScaledHeight();
         int cy = sh / 4, bandH = 58;
-        int pw = Math.min(sw - 20, Math.max(tr.getWidth(ovTitle) * 3 + 70, tr.getWidth(ovSub) + 60));
+        int pw = Math.min(sw - 20, Math.max(tr.width(ovTitle) * 3 + 70, tr.width(ovSub) + 60));
         int px = (sw - pw) / 2, py = cy - bandH / 2;
         Theme.panel(ctx, px, py, pw, bandH, Math.max(1, alpha * 9 / 10));
         Theme.roundOutline(ctx, px, py, pw, bandH, 12, Theme.alpha(ovColor, alpha));
         float scale = 3f * pop;
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(sw / 2f, cy - 14);
-        ctx.getMatrices().scale(scale, scale);
-        ctx.drawTextWithShadow(tr, ovTitle, -tr.getWidth(ovTitle) / 2, 0, Theme.alpha(ovColor, alpha));
-        ctx.getMatrices().popMatrix();
-        ctx.drawTextWithShadow(tr, ovSub, (sw - tr.getWidth(ovSub)) / 2, cy + 12, Theme.alpha(Theme.TEXT, alpha));
+        ctx.pose().pushMatrix();
+        ctx.pose().translate(sw / 2f, cy - 14);
+        ctx.pose().scale(scale, scale);
+        ctx.drawString(tr, ovTitle, -tr.width(ovTitle) / 2, 0, Theme.alpha(ovColor, alpha));
+        ctx.pose().popMatrix();
+        ctx.drawString(tr, ovSub, (sw - tr.width(ovSub)) / 2, cy + 12, Theme.alpha(Theme.TEXT, alpha));
     }
 }

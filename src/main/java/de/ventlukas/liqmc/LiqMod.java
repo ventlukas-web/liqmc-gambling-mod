@@ -1,5 +1,6 @@
 package de.ventlukas.liqmc;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.FloatArgumentType;
@@ -16,10 +17,9 @@ import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.resources.Identifier;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 import java.lang.reflect.Field;
@@ -31,16 +31,16 @@ import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.lit
 /** LiqMC Mod: Auktion (wie jetzt im Toasty Client) + Gamble (wie früher im Toasty Client), Auto-Update von GitHub. */
 public class LiqMod implements ClientModInitializer {
     public static final String ID = "liqmc_mod";
-    public static KeyBinding aucKey;
+    public static KeyMapping aucKey;
 
     @Override
     public void onInitializeClient() {
         Config.get();
-        HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.of(ID, "auction"), AuctionHud::render);
-        HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.of(ID, "hud"), Hud::render);
+        HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath(ID, "auction"), AuctionHud::render);
+        HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath(ID, "hud"), Hud::render);
         ChatDrag.register();
-        KeyBinding.Category cat = KeyBinding.Category.create(Identifier.of(ID, "main"));
-        aucKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.liqmc_mod.auction", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_K, cat));
+        KeyMapping.Category cat = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(ID, "main"));
+        aucKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.liqmc_mod.auction", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, cat));
 
         ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> Auction.pause());
         ClientPlayConnectionEvents.JOIN.register((h, sn, mc) -> mc.execute(() -> {
@@ -50,8 +50,8 @@ public class LiqMod implements ClientModInitializer {
         ClientLifecycleEvents.CLIENT_STARTED.register(c -> Updater.start());
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-            while (aucKey.wasPressed()) {
-                if (mc.currentScreen == null) mc.setScreen(new AuctionScreen());
+            while (aucKey.consumeClick()) {
+                if (mc.screen == null) mc.setScreen(new AuctionScreen());
             }
             Auction.tick();
             Stats.checkWait();

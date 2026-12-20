@@ -51,7 +51,7 @@ final class Updater {
     private static void tell(String msg) {
         pendingNotice = msg;
         try {
-            net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
             mc.execute(() -> {
                 try { Notify.push("LiqMC-Update", msg, Theme.PURPLE); } catch (Throwable ignored) {}
                 if (mc.player != null) { try { Gamble.chatLong(msg); } catch (Throwable ignored) {} pendingNotice = null; }

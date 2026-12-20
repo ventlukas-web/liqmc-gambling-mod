@@ -1,11 +1,10 @@
 package de.ventlukas.liqmc;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
 
 /** Kleine Benachrichtigungen (Toasts) unten rechts im Spiel. */
 public final class Notify {
@@ -22,22 +21,22 @@ public final class Notify {
         while (LIST.size() > 5) LIST.remove(0);
     }
 
-    public static synchronized void render(DrawContext ctx, TextRenderer tr, MinecraftClient mc) {
+    public static synchronized void render(GuiGraphics ctx, Font tr, Minecraft mc) {
         long now = System.currentTimeMillis();
         LIST.removeIf(t -> now - t.at() > LIFE);
-        int sw = mc.getWindow().getScaledWidth(), sh = mc.getWindow().getScaledHeight();
+        int sw = mc.getWindow().getGuiScaledWidth(), sh = mc.getWindow().getGuiScaledHeight();
         int y = sh - 40;
         for (int i = LIST.size() - 1; i >= 0; i--) {
             T t = LIST.get(i);
             long el = now - t.at();
-            String m = tr.trimToWidth(t.msg(), 200);
-            int w = Math.max(tr.getWidth(m), tr.getWidth(t.title())) + 16, h = 26;
+            String m = tr.plainSubstrByWidth(t.msg(), 200);
+            int w = Math.max(tr.width(m), tr.width(t.title())) + 16, h = 26;
             float in = Math.min(1f, el / 250f), out = el > LIFE - 300 ? (LIFE - el) / 300f : 1f;
             int x = (int) (sw - 6 - w * in * Math.max(0f, out));
             Theme.panel(ctx, x, y - h, w, h);
             Theme.roundOutline(ctx, x, y - h, w, h, 6, Theme.alpha(t.color(), 0xC0));
-            ctx.drawTextWithShadow(tr, t.title(), x + 8, y - h + 4, t.color());
-            ctx.drawTextWithShadow(tr, m, x + 8, y - h + 14, Theme.TEXT);
+            ctx.drawString(tr, t.title(), x + 8, y - h + 4, t.color());
+            ctx.drawString(tr, m, x + 8, y - h + 14, Theme.TEXT);
             y -= h + 4;
         }
     }

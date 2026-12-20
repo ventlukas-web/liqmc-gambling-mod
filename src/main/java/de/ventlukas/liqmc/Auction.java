@@ -4,14 +4,13 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.ClickEvent;
-import net.minecraft.text.HoverEvent;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.sounds.SoundEvents;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -84,16 +83,16 @@ public final class Auction {
 
     // ---------- Chat ----------
     public static void say(String s) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
-        if (Config.get().auctionAnnounce && mc.player.networkHandler != null) mc.player.networkHandler.sendChatMessage(s);
+        if (Config.get().auctionAnnounce && mc.player.connection != null) mc.player.connection.sendChat(s);
         else info(s);
     }
 
     /** Neue Info: als Pille unten rechts (reinfliegend); lange Texte zusätzlich im Chat. */
     public static void info(String s) {
         Config c = Config.get();
-        info(Text.literal(s).formatted(Formatting.GREEN));
+        info(Component.literal(s).withStyle(ChatFormatting.GREEN));
     }
 
     /** "Titel: Rest" wird zu Titel + Text, sonst "Toasty" als Titel. */
@@ -114,10 +113,10 @@ public final class Auction {
         return Theme.BLUE;
     }
 
-    public static void info(Text t) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+    public static void info(Component t) {
+        Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
-        mc.player.sendMessage(Text.empty().append(Text.empty()).append(Text.literal(" [LiqMC] ").formatted(Formatting.GREEN)).append(t), false);
+        mc.player.displayClientMessage(Component.empty().append(Component.empty()).append(Component.literal(" [LiqMC] ").withStyle(ChatFormatting.GREEN)).append(t), false);
     }
 
     // ---------- Steuerung ----------
@@ -199,14 +198,14 @@ public final class Auction {
     /** Klick-Knöpfe im Chat: TPA an den Gewinner senden (nur für dich sichtbar). */
     public static void tpaButtons(String winner) {
         if (winner == null) return;
-        info(Text.literal("Gewinner " + winner + ": ").formatted(Formatting.GRAY)
-            .append(Text.literal("[TPA senden]").styled(st -> st.withColor(Formatting.GREEN).withBold(true)
+        info(Component.literal("Gewinner " + winner + ": ").withStyle(ChatFormatting.GRAY)
+            .append(Component.literal("[TPA senden]").withStyle(st -> st.withColor(ChatFormatting.GREEN).withBold(true)
                 .withClickEvent(new ClickEvent.RunCommand("/tpa " + winner))
-                .withHoverEvent(new net.minecraft.text.HoverEvent.ShowText(Text.literal("/tpa " + winner)))))
-            .append(Text.literal("  "))
-            .append(Text.literal("[TPA-Here]").styled(st -> st.withColor(Formatting.AQUA).withBold(true)
+                .withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(Component.literal("/tpa " + winner)))))
+            .append(Component.literal("  "))
+            .append(Component.literal("[TPA-Here]").withStyle(st -> st.withColor(ChatFormatting.AQUA).withBold(true)
                 .withClickEvent(new ClickEvent.RunCommand("/tpahere " + winner))
-                .withHoverEvent(new net.minecraft.text.HoverEvent.ShowText(Text.literal("/tpahere " + winner))))));
+                .withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(Component.literal("/tpahere " + winner))))));
     }
 
     /** Letzter Auktions-Gewinner (für /action tpa und den Menü-Knopf), sonst null. */
@@ -220,9 +219,9 @@ public final class Auction {
     public static String tpaWinner(boolean here) {
         String w = lastWinner();
         if (w == null) return "Noch kein Auktions-Gewinner.";
-        var mc = net.minecraft.client.MinecraftClient.getInstance();
+        var mc = net.minecraft.client.Minecraft.getInstance();
         if (mc.player == null) return "Nicht im Spiel.";
-        mc.player.networkHandler.sendChatCommand((here ? "tpahere " : "tpa ") + w);
+        mc.player.connection.sendCommand((here ? "tpahere " : "tpa ") + w);
         return null;
     }
 
@@ -236,11 +235,11 @@ public final class Auction {
         info("Rückzahlungen: " + l.size() + " Spieler, " + fmt(sum) + " gesamt");
         for (var e : l) {
             String cmd = "/pay " + e.getKey() + " " + e.getValue();
-            MutableText btn = Text.literal(" [Zurückzahlen]").styled(st -> st
-                .withColor(Formatting.GREEN)
+            MutableComponent btn = Component.literal(" [Zurückzahlen]").withStyle(st -> st
+                .withColor(ChatFormatting.GREEN)
                 .withClickEvent(new ClickEvent.SuggestCommand(cmd))
-                .withHoverEvent(new HoverEvent.ShowText(Text.literal(cmd))));
-            info(Text.literal(e.getKey() + "  " + fmt(e.getValue())).formatted(Formatting.WHITE).append(btn));
+                .withHoverEvent(new HoverEvent.ShowText(Component.literal(cmd))));
+            info(Component.literal(e.getKey() + "  " + fmt(e.getValue())).withStyle(ChatFormatting.WHITE).append(btn));
         }
     }
 
@@ -319,8 +318,8 @@ public final class Auction {
             flashUntil = System.currentTimeMillis() + 800;
             String snipe = antiSnipe();
             say("[Auktion] Höchstgebot " + fmt(total) + " von " + player + snipe);
-            MinecraftClient mc = MinecraftClient.getInstance();
-            if (c.sound && mc.player != null) mc.player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 0.6f, 1.4f);
+            Minecraft mc = Minecraft.getInstance();
+            if (c.sound && mc.player != null) mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.6f, 1.4f);
         } else {
             info(player + " steht bei " + fmt(total) + " – zu wenig, nötig: " + fmt(need) + ".");
         }

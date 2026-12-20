@@ -1,16 +1,15 @@
 package de.ventlukas.liqmc;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.text.Text;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 
 /** Auktions-Menü (Taste K): Auktion starten und steuern, alle Auktions-Einstellungen. */
 public class AuctionScreen extends Screen {
@@ -21,14 +20,14 @@ public class AuctionScreen extends Screen {
     // Eingaben bleiben beim Schließen erhalten
     private static String kItem = "", kStart = "100k", kDur = "2m", kBuy = "", kRes = "";
 
-    private record Btn(ButtonWidget w, Supplier<String> label, Supplier<Integer> color) {}
+    private record Btn(Button w, Supplier<String> label, Supplier<Integer> color) {}
     private final List<Btn> btns = new ArrayList<>();
     private final List<Object[]> labels = new ArrayList<>(); // {String, x, y}
-    private TextFieldWidget fItem, fStart, fDur, fBuy, fRes;
+    private EditBox fItem, fStart, fDur, fBuy, fRes;
     private int left, top, scaleY;
     private String msg = ""; private int msgColor = Theme.MUTED; private long msgAt;
 
-    public AuctionScreen() { super(Text.literal("Auktion")); }
+    public AuctionScreen() { super(Component.literal("Auktion")); }
 
     @Override
     protected void init() {
@@ -46,9 +45,9 @@ public class AuctionScreen extends Screen {
         fRes = field("Mindestpreis", lx + 98, y, 92, kRes, s -> kRes = s); y += 22;
 
         button(() -> "Aus Hand", () -> {
-            var p = MinecraftClient.getInstance().player;
-            if (p == null || p.getMainHandStack().isEmpty()) { say("Kein Item in der Hand.", Theme.BAD); return; }
-            fItem.setText(AuctionCmd.describe(p.getMainHandStack()));
+            var p = Minecraft.getInstance().player;
+            if (p == null || p.getMainHandItem().isEmpty()) { say("Kein Item in der Hand.", Theme.BAD); return; }
+            fItem.setValue(AuctionCmd.describe(p.getMainHandItem()));
         }, lx, y, 60, 16, () -> Theme.BLUE);
         button(() -> Auction.active ? "Läuft …" : "Starten", this::start, lx + 64, y, 62, 16, () -> Auction.active ? Theme.MUTED : Theme.GOOD);
         button(() -> "+ Warteschl.", this::enqueue, lx + 130, y, 60, 16, () -> Theme.PURPLE);
@@ -87,7 +86,7 @@ public class AuctionScreen extends Screen {
         button(() -> "−", () -> { c.hudScale = Math.max(0.5f, Math.round((c.hudScale - 0.1f) * 10) / 10f); c.save(); }, rx + 124, ry, 16, 16, () -> Theme.PURPLE);
         button(() -> "+", () -> { c.hudScale = Math.min(3f, Math.round((c.hudScale + 0.1f) * 10) / 10f); c.save(); }, rx + 176, ry, 16, 16, () -> Theme.PURPLE);
 
-        button(() -> "Fertig", this::close, left + W / 2 - 40, top + H - 24, 80, 16, () -> Theme.GOOD);
+        button(() -> "Fertig", this::onClose, left + W / 2 - 40, top + H - 24, 80, 16, () -> Theme.GOOD);
     }
 
     private int cornerIdx() {
@@ -98,21 +97,21 @@ public class AuctionScreen extends Screen {
 
     private static int parseInt(String s) { try { return Integer.parseInt(s.trim()); } catch (Exception e) { return -1; } }
 
-    private TextFieldWidget field(String label, int x, int y, int w, String val, Consumer<String> onChange) {
+    private EditBox field(String label, int x, int y, int w, String val, Consumer<String> onChange) {
         labels.add(new Object[]{label, x, y - 10});
-        TextFieldWidget f = new TextFieldWidget(textRenderer, x, y, w, 16, Text.literal(label));
+        EditBox f = new EditBox(font, x, y, w, 16, Component.literal(label));
         f.setMaxLength(80);
-        f.setText(val);
-        f.setChangedListener(onChange);
-        addDrawableChild(f);
+        f.setValue(val);
+        f.setResponder(onChange);
+        addRenderableWidget(f);
         return f;
     }
 
     private void numField(String label, int x, int y, String val, Consumer<String> onChange) { field(label, x, y, 94, val, onChange); }
 
     private void button(Supplier<String> label, Runnable action, int x, int y, int w, int h, Supplier<Integer> color) {
-        ButtonWidget b = ButtonWidget.builder(Text.literal(label.get()), bt -> action.run()).dimensions(x, y, w, h).build();
-        addDrawableChild(b);
+        Button b = Button.builder(Component.literal(label.get()), bt -> action.run()).bounds(x, y, w, h).build();
+        addRenderableWidget(b);
         btns.add(new Btn(b, label, color));
     }
 
@@ -123,14 +122,14 @@ public class AuctionScreen extends Screen {
     // ---------- Aktionen ----------
     private void start() {
         if (Auction.active) { say("Es läuft schon eine Auktion.", Theme.BAD); return; }
-        long st = Auction.parseInput(fStart.getText());
-        int sec = Auction.parseDuration(fDur.getText());
-        String it = fItem.getText().trim();
+        long st = Auction.parseInput(fStart.getValue());
+        int sec = Auction.parseDuration(fDur.getValue());
+        String it = fItem.getValue().trim();
         if (it.isEmpty()) { say("Item fehlt (Name eintragen oder „Aus Hand“).", Theme.BAD); return; }
         if (st < 0) { say("Startgebot ungültig (z. B. 500k, 1.5m).", Theme.BAD); return; }
         if (sec < 5) { say("Dauer ungültig (z. B. 90s, 2m, 1m30s).", Theme.BAD); return; }
-        long buy = fBuy.getText().isBlank() ? 0 : Auction.parseInput(fBuy.getText());
-        long res = fRes.getText().isBlank() ? 0 : Auction.parseInput(fRes.getText());
+        long buy = fBuy.getValue().isBlank() ? 0 : Auction.parseInput(fBuy.getValue());
+        long res = fRes.getValue().isBlank() ? 0 : Auction.parseInput(fRes.getValue());
         if (buy < 0 || res < 0) { say("Sofortkauf/Mindestpreis ungültig.", Theme.BAD); return; }
         Auction.nextBuyNow = buy; Auction.nextReserve = res;
         res(Auction.start(it, st, sec));
@@ -138,11 +137,11 @@ public class AuctionScreen extends Screen {
     }
 
     private void enqueue() {
-        long st = Auction.parseInput(fStart.getText());
-        int sec = Auction.parseDuration(fDur.getText());
-        String it = fItem.getText().trim();
-        long buy = fBuy.getText().isBlank() ? 0 : Auction.parseInput(fBuy.getText());
-        long res = fRes.getText().isBlank() ? 0 : Auction.parseInput(fRes.getText());
+        long st = Auction.parseInput(fStart.getValue());
+        int sec = Auction.parseDuration(fDur.getValue());
+        String it = fItem.getValue().trim();
+        long buy = fBuy.getValue().isBlank() ? 0 : Auction.parseInput(fBuy.getValue());
+        long res = fRes.getValue().isBlank() ? 0 : Auction.parseInput(fRes.getValue());
         if (it.isEmpty() || st < 0 || sec < 5 || buy < 0 || res < 0) { say("Erst Item, Startgebot und Dauer richtig eintragen.", Theme.BAD); return; }
         Auction.queue.add(new Auction.Queued(it, st, sec, buy, res));
         say("In der Warteschlange (" + Auction.queue.size() + "): " + it, Theme.GOOD);
@@ -154,15 +153,15 @@ public class AuctionScreen extends Screen {
 
     // ---------- Zeichnen ----------
     @Override
-    public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
+    public void renderBackground(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
         super.renderBackground(ctx, mouseX, mouseY, delta);
         Theme.panel(ctx, left, top, W, H);
         Theme.roundOutline(ctx, left, top, W, H, 0, 0xFF000000);
         Logo.draw(ctx, left + 10, top + 8, 18);
-        Theme.gradientText(ctx, textRenderer, "LiqMC Auktion", left + 33, top + 10);
-        ctx.drawTextWithShadow(textRenderer, status(), left + 33, top + 20, Auction.active ? Theme.GOOD : Theme.MUTED);
+        Theme.gradientText(ctx, font, "LiqMC Auktion", left + 33, top + 10);
+        ctx.drawString(font, status(), left + 33, top + 20, Auction.active ? Theme.GOOD : Theme.MUTED);
         ctx.fill(left + 206, top + 34, left + 207, top + H - 32, Theme.alpha(0xFFFFFFFF, 0x30));
-        ctx.drawTextWithShadow(textRenderer, "Einstellungen", left + 216, top + 22, Theme.BLUE);
+        ctx.drawString(font, "Einstellungen", left + 216, top + 22, Theme.BLUE);
     }
 
     private String status() {
@@ -173,17 +172,17 @@ public class AuctionScreen extends Screen {
     }
 
     @Override
-    public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        for (Btn b : btns) b.w().setMessage(Text.literal(b.label().get()));
+    public void render(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
+        for (Btn b : btns) b.w().setMessage(Component.literal(b.label().get()));
         super.render(ctx, mouseX, mouseY, delta);
-        for (Object[] l : labels) ctx.drawTextWithShadow(textRenderer, (String) l[0], (int) l[1] + 1, (int) l[2], Theme.MUTED);
+        for (Object[] l : labels) ctx.drawString(font, (String) l[0], (int) l[1] + 1, (int) l[2], Theme.MUTED);
         // HUD-Größe zwischen − und +
         String sc = String.format(java.util.Locale.ROOT, "%.1fx", Config.get().hudScale);
-        ctx.drawTextWithShadow(textRenderer, sc, left + 216 + 158 - textRenderer.getWidth(sc) / 2, scaleY + 4, Theme.TEXT);
+        ctx.drawString(font, sc, left + 216 + 158 - font.width(sc) / 2, scaleY + 4, Theme.TEXT);
         if (!msg.isEmpty() && System.currentTimeMillis() - msgAt < 4000)
-            ctx.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(msg, W - 120), left + 12, top + H - 20, msgColor);
+            ctx.drawString(font, font.plainSubstrByWidth(msg, W - 120), left + 12, top + H - 20, msgColor);
     }
 
     @Override
-    public boolean shouldPause() { return false; }
+    public boolean isPauseScreen() { return false; }
 }
