@@ -1,6 +1,7 @@
 name: Migrate Mojang mappings
 on:
-  workflow_dispatch:
+  push:
+    branches: [mig-26.3]
 permissions:
   contents: write
 jobs:
