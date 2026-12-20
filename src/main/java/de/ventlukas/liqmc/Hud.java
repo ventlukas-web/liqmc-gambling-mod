@@ -6,7 +6,7 @@ import java.util.Random;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** Gamble-HUD wie früher im Toasty Client: Stats-Karte, Zahlungs-Liste, GEWONNEN/VERLOREN-Banner, Gewinner-Popup, Konfetti, Toasts. */
 public class Hud {
@@ -73,7 +73,7 @@ public class Hud {
         }
     }
 
-    public static void render(GuiGraphics ctx, DeltaTracker tick) {
+    public static void render(GuiGraphicsExtractor ctx, DeltaTracker tick) {
         Minecraft mc = Minecraft.getInstance();
         float[] auc = BOUNDS.get("auction");
         BOUNDS.clear();
@@ -81,7 +81,7 @@ public class Hud {
         long nowN = System.nanoTime();
         float dt = Math.min(0.1f, (nowN - lastNano) / 1e9f);
         lastNano = nowN;
-        if (mc.options.hideGui) return;
+        if (HudUtil.hidden(mc)) return;
         Config cfg = Config.get();
         Font tr = mc.font;
         if (cfg.hud) renderStats(ctx, tr, mc, cfg);
@@ -91,7 +91,7 @@ public class Hud {
         renderWinner(ctx, tr, mc);
     }
 
-    private static void renderStats(GuiGraphics ctx, Font tr, Minecraft mc, Config cfg) {
+    private static void renderStats(GuiGraphicsExtractor ctx, Font tr, Minecraft mc, Config cfg) {
         List<String[]> rows = new ArrayList<>();
         rows.add(new String[]{"Einnahmen", Stats.fmt(Stats.income)});
         rows.add(new String[]{"Auszahlung", Stats.fmt(Stats.payouts)});
@@ -116,8 +116,8 @@ public class Hud {
         for (String[] r : rows) {
             int vc = Theme.TEXT;
             if (r[0].equals("Profit")) vc = Stats.profit() >= 0 ? Theme.GOOD : Theme.BAD;
-            ctx.drawString(tr, r[0], pad, y, Theme.MUTED);
-            ctx.drawString(tr, r[1], w + pad - tr.width(r[1]), y, vc);
+            ctx.text(tr, r[0], pad, y, Theme.MUTED, true);
+            ctx.text(tr, r[1], w + pad - tr.width(r[1]), y, vc, true);
             y += 11;
         }
         if (System.currentTimeMillis() < flashUntil)
@@ -128,7 +128,7 @@ public class Hud {
     private record Row(String name, String amount, String state, int color) {}
 
     /** Zahlungs-Liste: fertige Zahlungen kurz oben, darunter alle wartenden (jede Zahlung einzeln). */
-    private static void renderPay(GuiGraphics ctx, Font tr, Minecraft mc, Config cfg) {
+    private static void renderPay(GuiGraphicsExtractor ctx, Font tr, Minecraft mc, Config cfg) {
         long now = System.currentTimeMillis();
         List<Row> rows = new ArrayList<>();
         List<Stats.Done> d = Stats.done;
@@ -167,18 +167,18 @@ public class Hud {
         Theme.gradientText(ctx, tr, title, pad, 6);
         int y = 18;
         for (Row r : rows) {
-            ctx.drawString(tr, r.name(), pad, y, r.amount().isEmpty() ? r.color() : Theme.TEXT);
+            ctx.text(tr, r.name(), pad, y, r.amount().isEmpty() ? r.color() : Theme.TEXT, true);
             if (!r.amount().isEmpty()) {
                 int sx = pad + w - tr.width(r.state());
-                ctx.drawString(tr, r.state(), sx, y, r.color());
-                ctx.drawString(tr, r.amount(), sx - 10 - tr.width(r.amount()), y, Theme.BLUE);
+                ctx.text(tr, r.state(), sx, y, r.color(), true);
+                ctx.text(tr, r.amount(), sx - 10 - tr.width(r.amount()), y, Theme.BLUE, true);
             }
             y += 11;
         }
         ctx.pose().popMatrix();
     }
 
-    private static void renderWinner(GuiGraphics ctx, Font tr, Minecraft mc) {
+    private static void renderWinner(GuiGraphicsExtractor ctx, Font tr, Minecraft mc) {
         long el = System.currentTimeMillis() - wStart;
         if (el < 0 || el > W_MS) return;
         float t = el / (float) W_MS;
@@ -203,7 +203,7 @@ public class Hud {
         ctx.pose().pushMatrix();
         ctx.pose().translate(0, y0 + 9);
         ctx.pose().scale(1.4f, 1.4f);
-        ctx.drawString(tr, wLabel, -tr.width(wLabel) / 2, 0, Theme.alpha(0xFFFFD54A, alpha));
+        ctx.text(tr, wLabel, -tr.width(wLabel) / 2, 0, Theme.alpha(0xFFFFD54A, alpha), true);
         ctx.pose().popMatrix();
         int rowW = head + 10 + nameW;
         int hx = -rowW / 2, hy = y0 + 28;
@@ -221,12 +221,12 @@ public class Hud {
         ctx.pose().pushMatrix();
         ctx.pose().translate(0, y0 + ph - 22);
         ctx.pose().scale(1.5f, 1.5f);
-        ctx.drawString(tr, wSub, -tr.width(wSub) / 2, 0, Theme.alpha(Theme.TEXT, alpha));
+        ctx.text(tr, wSub, -tr.width(wSub) / 2, 0, Theme.alpha(Theme.TEXT, alpha), true);
         ctx.pose().popMatrix();
         ctx.pose().popMatrix();
     }
 
-    private static void renderConfetti(GuiGraphics ctx, Minecraft mc, float dt) {
+    private static void renderConfetti(GuiGraphicsExtractor ctx, Minecraft mc, float dt) {
         if (parts.isEmpty()) return;
         int h = mc.getWindow().getGuiScaledHeight();
         parts.removeIf(p -> p.y > h + 10);
@@ -237,7 +237,7 @@ public class Hud {
         }
     }
 
-    private static void renderOverlay(GuiGraphics ctx, Font tr, Minecraft mc) {
+    private static void renderOverlay(GuiGraphicsExtractor ctx, Font tr, Minecraft mc) {
         long el = System.currentTimeMillis() - ovStart;
         if (el < 0 || el > OV_MS) return;
         float t = el / (float) OV_MS;
@@ -255,8 +255,8 @@ public class Hud {
         ctx.pose().pushMatrix();
         ctx.pose().translate(sw / 2f, cy - 14);
         ctx.pose().scale(scale, scale);
-        ctx.drawString(tr, ovTitle, -tr.width(ovTitle) / 2, 0, Theme.alpha(ovColor, alpha));
+        ctx.text(tr, ovTitle, -tr.width(ovTitle) / 2, 0, Theme.alpha(ovColor, alpha), true);
         ctx.pose().popMatrix();
-        ctx.drawString(tr, ovSub, (sw - tr.width(ovSub)) / 2, cy + 12, Theme.alpha(Theme.TEXT, alpha));
+        ctx.text(tr, ovSub, (sw - tr.width(ovSub)) / 2, cy + 12, Theme.alpha(Theme.TEXT, alpha), true);
     }
 }

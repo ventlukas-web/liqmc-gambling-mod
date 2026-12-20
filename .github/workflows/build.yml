@@ -22,7 +22,20 @@ jobs:
           FV=$(curl -fsSL https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml | grep -oE '<version>[^<]+\+26\.3</version>' | sed -E 's/<[^>]+>//g' | sort -V | tail -1)
           echo "Fabric API: $FV"
           echo "FV=$FV" >> "$GITHUB_ENV"
-      - run: gradle build --no-daemon -Pfabric_version="$FV"
+      - name: Build
+        run: gradle build --no-daemon -Pfabric_version="$FV" 2>&1 | tee build.log; test ${PIPESTATUS[0]} -eq 0
+        shell: bash
+      - name: Diagnose (bei Fehler) - echte 26.3-Namen nachschlagen
+        if: failure()
+        shell: bash
+        run: |
+          gradle genSources --no-daemon -Pfabric_version="$FV" > /dev/null 2>&1 || true
+          J=$(find ~/.gradle -name '*sources.jar' -path '*minecraft*' | grep -v -i fabric-api | head -1)
+          echo "SOURCES: $J"
+          echo "--- Klassen mit PlayerFace/Skin:"; unzip -l "$J" | awk '{print $4}' | grep -E "PlayerFace|/PlayerSkin|SkinRender" | head
+          echo "--- Options hide:"; unzip -p "$J" net/minecraft/client/Options.java | grep -n -i "hide" | head
+          echo "--- Gui hide:"; unzip -p "$J" net/minecraft/client/gui/Gui.java | grep -n -i "hide\|hud" | head -20
+          echo "--- Hud:"; unzip -l "$J" | awk '{print $4}' | grep -iE "gui/(Hud|hud)" | head
       - uses: actions/upload-artifact@v4
         with:
           name: liqmc-mod-26.3

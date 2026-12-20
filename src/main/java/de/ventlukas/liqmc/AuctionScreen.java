@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -153,15 +153,15 @@ public class AuctionScreen extends Screen {
 
     // ---------- Zeichnen ----------
     @Override
-    public void renderBackground(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
+    public void renderBackground(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
         super.renderBackground(ctx, mouseX, mouseY, delta);
         Theme.panel(ctx, left, top, W, H);
         Theme.roundOutline(ctx, left, top, W, H, 0, 0xFF000000);
         Logo.draw(ctx, left + 10, top + 8, 18);
         Theme.gradientText(ctx, font, "LiqMC Auktion", left + 33, top + 10);
-        ctx.drawString(font, status(), left + 33, top + 20, Auction.active ? Theme.GOOD : Theme.MUTED);
+        ctx.text(font, status(), left + 33, top + 20, Auction.active ? Theme.GOOD : Theme.MUTED, true);
         ctx.fill(left + 206, top + 34, left + 207, top + H - 32, Theme.alpha(0xFFFFFFFF, 0x30));
-        ctx.drawString(font, "Einstellungen", left + 216, top + 22, Theme.BLUE);
+        ctx.text(font, "Einstellungen", left + 216, top + 22, Theme.BLUE, true);
     }
 
     private String status() {
@@ -172,15 +172,15 @@ public class AuctionScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
         for (Btn b : btns) b.w().setMessage(Component.literal(b.label().get()));
-        super.render(ctx, mouseX, mouseY, delta);
-        for (Object[] l : labels) ctx.drawString(font, (String) l[0], (int) l[1] + 1, (int) l[2], Theme.MUTED);
+        super.extractRenderState(ctx, mouseX, mouseY, delta);
+        for (Object[] l : labels) ctx.text(font, (String) l[0], (int) l[1] + 1, (int) l[2], Theme.MUTED, true);
         // HUD-Größe zwischen − und +
         String sc = String.format(java.util.Locale.ROOT, "%.1fx", Config.get().hudScale);
-        ctx.drawString(font, sc, left + 216 + 158 - font.width(sc) / 2, scaleY + 4, Theme.TEXT);
+        ctx.text(font, sc, left + 216 + 158 - font.width(sc) / 2, scaleY + 4, Theme.TEXT, true);
         if (!msg.isEmpty() && System.currentTimeMillis() - msgAt < 4000)
-            ctx.drawString(font, font.plainSubstrByWidth(msg, W - 120), left + 12, top + H - 20, msgColor);
+            ctx.text(font, font.plainSubstrByWidth(msg, W - 120), left + 12, top + H - 20, msgColor, true);
     }
 
     @Override

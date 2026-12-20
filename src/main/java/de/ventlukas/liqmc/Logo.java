@@ -1,6 +1,6 @@
 package de.ventlukas.liqmc;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
@@ -10,7 +10,7 @@ public final class Logo {
 
     private Logo() {}
 
-    public static void draw(GuiGraphics ctx, int x, int y, int s) {
+    public static void draw(GuiGraphicsExtractor ctx, int x, int y, int s) {
         if (s < 4) return;
         ctx.blit(RenderPipelines.GUI_TEXTURED, TEX, x, y, 0f, 0f, s, s, s, s);
     }

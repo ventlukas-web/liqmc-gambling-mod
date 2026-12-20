@@ -7,7 +7,7 @@ import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -19,14 +19,13 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import org.lwjgl.glfw.GLFW;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 
 import java.lang.reflect.Field;
 import java.util.regex.Pattern;
 
-import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.argument;
-import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal;
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument;
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
 
 /** LiqMC Mod: Auktion (wie jetzt im Toasty Client) + Gamble (wie früher im Toasty Client), Auto-Update von GitHub. */
 public class LiqMod implements ClientModInitializer {
@@ -40,7 +39,7 @@ public class LiqMod implements ClientModInitializer {
         HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath(ID, "hud"), Hud::render);
         ChatDrag.register();
         KeyMapping.Category cat = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(ID, "main"));
-        aucKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.liqmc_mod.auction", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, cat));
+        aucKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.liqmc_mod.auction", InputConstants.KEY_K, cat));
 
         ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> Auction.pause());
         ClientPlayConnectionEvents.JOIN.register((h, sn, mc) -> mc.execute(() -> {
@@ -51,7 +50,7 @@ public class LiqMod implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (aucKey.consumeClick()) {
-                if (mc.screen == null) mc.setScreen(new AuctionScreen());
+                if (mc.gui.screen() == null) mc.gui.setScreen(new AuctionScreen());
             }
             Auction.tick();
             Stats.checkWait();

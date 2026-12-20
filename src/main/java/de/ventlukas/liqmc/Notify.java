@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** Kleine Benachrichtigungen (Toasts) unten rechts im Spiel. */
 public final class Notify {
@@ -21,7 +21,7 @@ public final class Notify {
         while (LIST.size() > 5) LIST.remove(0);
     }
 
-    public static synchronized void render(GuiGraphics ctx, Font tr, Minecraft mc) {
+    public static synchronized void render(GuiGraphicsExtractor ctx, Font tr, Minecraft mc) {
         long now = System.currentTimeMillis();
         LIST.removeIf(t -> now - t.at() > LIFE);
         int sw = mc.getWindow().getGuiScaledWidth(), sh = mc.getWindow().getGuiScaledHeight();
@@ -35,8 +35,8 @@ public final class Notify {
             int x = (int) (sw - 6 - w * in * Math.max(0f, out));
             Theme.panel(ctx, x, y - h, w, h);
             Theme.roundOutline(ctx, x, y - h, w, h, 6, Theme.alpha(t.color(), 0xC0));
-            ctx.drawString(tr, t.title(), x + 8, y - h + 4, t.color());
-            ctx.drawString(tr, m, x + 8, y - h + 14, Theme.TEXT);
+            ctx.text(tr, t.title(), x + 8, y - h + 4, t.color(), true);
+            ctx.text(tr, m, x + 8, y - h + 14, Theme.TEXT, true);
             y -= h + 4;
         }
     }

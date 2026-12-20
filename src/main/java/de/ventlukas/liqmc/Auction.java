@@ -116,7 +116,7 @@ public final class Auction {
     public static void info(Component t) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
-        mc.player.displayClientMessage(Component.empty().append(Component.empty()).append(Component.literal(" [LiqMC] ").withStyle(ChatFormatting.GREEN)).append(t), false);
+        net.minecraft.client.Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(Component.empty().append(Component.empty()).append(Component.literal(" [LiqMC] ").withStyle(ChatFormatting.GREEN)).append(t));
     }
 
     // ---------- Steuerung ----------

@@ -1,7 +1,7 @@
 package de.ventlukas.liqmc;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** Vanilla-Design: eckige, dunkle, halbdurchsichtige Kästen und die normalen Minecraft-Textfarben. Keine runden Ecken. */
 public final class Theme {
@@ -28,19 +28,19 @@ public final class Theme {
     }
 
     /** Eckiger Kasten wie der Vanilla-Chat-Hintergrund. */
-    public static void panel(GuiGraphics ctx, int x, int y, int w, int h, int bgAlpha) {
+    public static void panel(GuiGraphicsExtractor ctx, int x, int y, int w, int h, int bgAlpha) {
         ctx.fill(x, y, x + w, y + h, alpha(0xFF000000, 0x90 * Math.max(0, Math.min(255, bgAlpha)) / 255));
     }
 
-    public static void panel(GuiGraphics ctx, int x, int y, int w, int h) { panel(ctx, x, y, w, h, 255); }
+    public static void panel(GuiGraphicsExtractor ctx, int x, int y, int w, int h) { panel(ctx, x, y, w, h, 255); }
 
     /** Eckig gefülltes Rechteck (Radius wird ignoriert). */
-    public static void roundRectExact(GuiGraphics ctx, int x, int y, int w, int h, int r, int color) {
+    public static void roundRectExact(GuiGraphicsExtractor ctx, int x, int y, int w, int h, int r, int color) {
         ctx.fill(x, y, x + w, y + h, color);
     }
 
     /** 1-Pixel-Rahmen, eckig (Radius wird ignoriert). */
-    public static void roundOutline(GuiGraphics ctx, int x, int y, int w, int h, int r, int c) {
+    public static void roundOutline(GuiGraphicsExtractor ctx, int x, int y, int w, int h, int r, int c) {
         ctx.fill(x, y, x + w, y + 1, c);
         ctx.fill(x, y + h - 1, x + w, y + h, c);
         ctx.fill(x, y + 1, x + 1, y + h - 1, c);
@@ -48,13 +48,13 @@ public final class Theme {
     }
 
     /** Textfeld-Hintergrund wie in Vanilla: schwarz mit grauem (fokussiert weißem) Rahmen. */
-    public static void fieldBg(GuiGraphics ctx, int x, int y, int w, int h, boolean focused) {
+    public static void fieldBg(GuiGraphicsExtractor ctx, int x, int y, int w, int h, boolean focused) {
         ctx.fill(x, y, x + w, y + h, 0xFF000000);
         roundOutline(ctx, x, y, w, h, 0, focused ? 0xFFFFFFFF : 0xFFA0A0A0);
     }
 
     /** Eckiger Schalter. */
-    public static void toggleSwitch(GuiGraphics ctx, int x, int y, boolean on) {
+    public static void toggleSwitch(GuiGraphicsExtractor ctx, int x, int y, boolean on) {
         int w = 24, h = 12;
         ctx.fill(x, y, x + w, y + h, on ? 0xFF2E7D32 : 0xFF3A3A3A);
         roundOutline(ctx, x, y, w, h, 0, 0xFF000000);
@@ -64,8 +64,8 @@ public final class Theme {
     }
 
     /** Überschrift (einfarbig, Vanilla-Gelb). Rückgabe = Breite. */
-    public static int gradientText(GuiGraphics ctx, Font tr, String s, int x, int y) {
-        ctx.drawString(tr, s, x, y, PURPLE);
+    public static int gradientText(GuiGraphicsExtractor ctx, Font tr, String s, int x, int y) {
+        ctx.text(tr, s, x, y, PURPLE, true);
         return tr.width(s);
     }
 }

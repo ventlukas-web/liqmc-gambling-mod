@@ -4,7 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 
 import java.text.SimpleDateFormat;
@@ -26,21 +26,21 @@ public final class AuctionCmd {
     }
 
     static LiteralArgumentBuilder<FabricClientCommandSource> auctionCommand(String name) {
-        return ClientCommandManager.literal(name)
+        return ClientCommands.literal(name)
             .executes(c -> { help(); return 1; })
-            .then(ClientCommandManager.literal("start")
-                .then(ClientCommandManager.argument("startgebot", StringArgumentType.word())
-                    .then(ClientCommandManager.argument("dauer", StringArgumentType.word())
-                        .then(ClientCommandManager.argument("item", StringArgumentType.greedyString()).executes(c -> {
+            .then(ClientCommands.literal("start")
+                .then(ClientCommands.argument("startgebot", StringArgumentType.word())
+                    .then(ClientCommands.argument("dauer", StringArgumentType.word())
+                        .then(ClientCommands.argument("item", StringArgumentType.greedyString()).executes(c -> {
                             long st = Auction.parseInput(StringArgumentType.getString(c, "startgebot"));
                             int sec = Auction.parseDuration(StringArgumentType.getString(c, "dauer"));
                             if (st < 0) return ok("Startgebot ungültig (z. B. 500k, 1.5m, 2000).");
                             if (sec < 0) return ok("Dauer ungültig (z. B. 90, 90s, 2m, 1m30s).");
                             return ok(Auction.start(StringArgumentType.getString(c, "item"), st, sec));
                         })))))
-            .then(ClientCommandManager.literal("hand")
-                .then(ClientCommandManager.argument("startgebot", StringArgumentType.word())
-                    .then(ClientCommandManager.argument("dauer", StringArgumentType.word()).executes(c -> {
+            .then(ClientCommands.literal("hand")
+                .then(ClientCommands.argument("startgebot", StringArgumentType.word())
+                    .then(ClientCommands.argument("dauer", StringArgumentType.word()).executes(c -> {
                         var p = net.minecraft.client.Minecraft.getInstance().player;
                         if (p == null || p.getMainHandItem().isEmpty()) return ok("Du hältst kein Item in der Hand.");
                         long st = Auction.parseInput(StringArgumentType.getString(c, "startgebot"));
@@ -49,40 +49,40 @@ public final class AuctionCmd {
                         if (sec < 0) return ok("Dauer ungültig (z. B. 90, 90s, 2m, 1m30s).");
                         return ok(Auction.start(describe(p.getMainHandItem()), st, sec));
                     }))))
-            .then(ClientCommandManager.literal("end").executes(c -> ok(Auction.end(false))))
-            .then(ClientCommandManager.literal("cancel").executes(c -> ok(Auction.end(true))))
-            .then(ClientCommandManager.literal("extend")
-                .then(ClientCommandManager.argument("sekunden", IntegerArgumentType.integer(1, 3600))
+            .then(ClientCommands.literal("end").executes(c -> ok(Auction.end(false))))
+            .then(ClientCommands.literal("cancel").executes(c -> ok(Auction.end(true))))
+            .then(ClientCommands.literal("extend")
+                .then(ClientCommands.argument("sekunden", IntegerArgumentType.integer(1, 3600))
                     .executes(c -> ok(Auction.extend(IntegerArgumentType.getInteger(c, "sekunden"))))))
-            .then(ClientCommandManager.literal("refund").executes(c -> { Auction.refundList(); return 1; }))
-            .then(ClientCommandManager.literal("tpa").executes(c -> { String e = Auction.tpaWinner(false); if (e != null) Auction.info(e); return 1; }))
-            .then(ClientCommandManager.literal("tpahere").executes(c -> { String e = Auction.tpaWinner(true); if (e != null) Auction.info(e); return 1; }))
-            .then(ClientCommandManager.literal("reset")
+            .then(ClientCommands.literal("refund").executes(c -> { Auction.refundList(); return 1; }))
+            .then(ClientCommands.literal("tpa").executes(c -> { String e = Auction.tpaWinner(false); if (e != null) Auction.info(e); return 1; }))
+            .then(ClientCommands.literal("tpahere").executes(c -> { String e = Auction.tpaWinner(true); if (e != null) Auction.info(e); return 1; }))
+            .then(ClientCommands.literal("reset")
                 .executes(c -> ok(Auction.reset()))
-                .then(ClientCommandManager.literal("bids").executes(c -> ok(Auction.resetBids())))
-                .then(ClientCommandManager.argument("spieler", StringArgumentType.word()).executes(c -> ok(Auction.resetPlayer(StringArgumentType.getString(c, "spieler"))))))
-            .then(ClientCommandManager.literal("pause").executes(c -> ok(Auction.pauseManual())))
-            .then(ClientCommandManager.literal("resume").executes(c -> ok(Auction.resumeManual())))
-            .then(ClientCommandManager.literal("stats").executes(c -> { Auction.stats(); return 1; }))
-            .then(ClientCommandManager.literal("buynow")
-                .then(ClientCommandManager.argument("betrag", StringArgumentType.word()).executes(c -> ok(setPrice(StringArgumentType.getString(c, "betrag"), true)))))
-            .then(ClientCommandManager.literal("reserve")
-                .then(ClientCommandManager.argument("betrag", StringArgumentType.word()).executes(c -> ok(setPrice(StringArgumentType.getString(c, "betrag"), false)))))
-            .then(ClientCommandManager.literal("queue")
+                .then(ClientCommands.literal("bids").executes(c -> ok(Auction.resetBids())))
+                .then(ClientCommands.argument("spieler", StringArgumentType.word()).executes(c -> ok(Auction.resetPlayer(StringArgumentType.getString(c, "spieler"))))))
+            .then(ClientCommands.literal("pause").executes(c -> ok(Auction.pauseManual())))
+            .then(ClientCommands.literal("resume").executes(c -> ok(Auction.resumeManual())))
+            .then(ClientCommands.literal("stats").executes(c -> { Auction.stats(); return 1; }))
+            .then(ClientCommands.literal("buynow")
+                .then(ClientCommands.argument("betrag", StringArgumentType.word()).executes(c -> ok(setPrice(StringArgumentType.getString(c, "betrag"), true)))))
+            .then(ClientCommands.literal("reserve")
+                .then(ClientCommands.argument("betrag", StringArgumentType.word()).executes(c -> ok(setPrice(StringArgumentType.getString(c, "betrag"), false)))))
+            .then(ClientCommands.literal("queue")
                 .executes(c -> { queueList(); return 1; })
-                .then(ClientCommandManager.literal("list").executes(c -> { queueList(); return 1; }))
-                .then(ClientCommandManager.literal("clear").executes(c -> { int n = Auction.queue.size(); Auction.queue.clear(); return ok(n + " Auktionen aus der Warteschlange entfernt."); }))
-                .then(ClientCommandManager.literal("next").executes(c -> ok(Auction.startNext())))
-                .then(ClientCommandManager.literal("remove")
-                    .then(ClientCommandManager.argument("nr", IntegerArgumentType.integer(1)).executes(c -> {
+                .then(ClientCommands.literal("list").executes(c -> { queueList(); return 1; }))
+                .then(ClientCommands.literal("clear").executes(c -> { int n = Auction.queue.size(); Auction.queue.clear(); return ok(n + " Auktionen aus der Warteschlange entfernt."); }))
+                .then(ClientCommands.literal("next").executes(c -> ok(Auction.startNext())))
+                .then(ClientCommands.literal("remove")
+                    .then(ClientCommands.argument("nr", IntegerArgumentType.integer(1)).executes(c -> {
                         int i = IntegerArgumentType.getInteger(c, "nr") - 1;
                         if (i >= Auction.queue.size()) return ok("Keine Auktion Nr. " + (i + 1) + ".");
                         Auction.queue.remove(i); return ok("Entfernt.");
                     })))
-                .then(ClientCommandManager.literal("add")
-                    .then(ClientCommandManager.argument("startgebot", StringArgumentType.word())
-                        .then(ClientCommandManager.argument("dauer", StringArgumentType.word())
-                            .then(ClientCommandManager.argument("item", StringArgumentType.greedyString()).executes(c -> {
+                .then(ClientCommands.literal("add")
+                    .then(ClientCommands.argument("startgebot", StringArgumentType.word())
+                        .then(ClientCommands.argument("dauer", StringArgumentType.word())
+                            .then(ClientCommands.argument("item", StringArgumentType.greedyString()).executes(c -> {
                                 long st = Auction.parseInput(StringArgumentType.getString(c, "startgebot"));
                                 int sec = Auction.parseDuration(StringArgumentType.getString(c, "dauer"));
                                 if (st < 0) return ok("Startgebot ungültig (z. B. 500k, 1.5m, 2000).");
@@ -91,11 +91,11 @@ public final class AuctionCmd {
                                 Auction.queue.add(new Auction.Queued(it, st, sec, 0, 0));
                                 return ok("In der Warteschlange (" + Auction.queue.size() + "): " + it);
                             }))))))
-            .then(ClientCommandManager.literal("status").executes(c -> { status(); return 1; }))
-            .then(ClientCommandManager.literal("history").executes(c -> { history(); return 1; }))
-            .then(ClientCommandManager.literal("test")
-                .then(ClientCommandManager.argument("spieler", StringArgumentType.word())
-                    .then(ClientCommandManager.argument("betrag", StringArgumentType.word()).executes(c -> {
+            .then(ClientCommands.literal("status").executes(c -> { status(); return 1; }))
+            .then(ClientCommands.literal("history").executes(c -> { history(); return 1; }))
+            .then(ClientCommands.literal("test")
+                .then(ClientCommands.argument("spieler", StringArgumentType.word())
+                    .then(ClientCommands.argument("betrag", StringArgumentType.word()).executes(c -> {
                         long v = Auction.parseInput(StringArgumentType.getString(c, "betrag"));
                         if (v <= 0) return ok("Betrag ungültig.");
                         if (!Auction.onPayment(StringArgumentType.getString(c, "spieler"), v)) return ok("Keine Auktion aktiv.");
