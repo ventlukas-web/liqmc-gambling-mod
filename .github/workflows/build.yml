@@ -1,6 +1,7 @@
-name: Build LiqMC Mod
+name: Build LiqMC Mod 26.3
 on:
   push:
+    branches: ['26.3']
   workflow_dispatch:
 permissions:
   contents: write
@@ -12,19 +13,23 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.2.1'
-      - run: gradle build --no-daemon
+          gradle-version: '9.6.0'
+      - name: Neueste Fabric API fuer 26.3 suchen
+        run: |
+          FV=$(curl -fsSL https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml | grep -oE '<version>[^<]+\+26\.3</version>' | sed -E 's/<[^>]+>//g' | sort -V | tail -1)
+          echo "Fabric API: $FV"
+          echo "FV=$FV" >> "$GITHUB_ENV"
+      - run: gradle build --no-daemon -Pfabric_version="$FV"
       - uses: actions/upload-artifact@v4
         with:
-          name: liqmc-mod
+          name: liqmc-mod-26.3
           path: build/libs/liqmc-mod-*[0-9].jar
-      - name: Release (fuer das Auto-Update der Mod)
-        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+      - name: Release (Auto-Update der 26.3-Version)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete latest --yes --cleanup-tag || true
-          gh release create latest build/libs/liqmc-mod-*[0-9].jar --title "LiqMC Mod" --notes "Neueste Version der LiqMC Mod (Auktion + Gamble)."
+          gh release delete latest-26.3 --yes --cleanup-tag || true
+          gh release create latest-26.3 build/libs/liqmc-mod-*[0-9].jar --target "$GITHUB_SHA" --title "LiqMC Mod 26.3" --notes "Neueste LiqMC Mod fuer Minecraft 26.3."

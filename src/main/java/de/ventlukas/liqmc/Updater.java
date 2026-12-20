@@ -23,7 +23,7 @@ import java.util.Locale;
  * Jar neben die alte und tauscht sie beim Beenden des Spiels aus (die laufende Jar ist unter Windows gesperrt). Wirkt beim naechsten Start.
  */
 final class Updater {
-    private static final String API = "https://api.github.com/repos/ventlukas-web/liqmc-gambling-mod/releases/latest";
+    private static final String API = "https://api.github.com/repos/ventlukas-web/liqmc-gambling-mod/releases/tags/latest-26.3";
     private Updater() {}
 
     private static volatile boolean staged;
