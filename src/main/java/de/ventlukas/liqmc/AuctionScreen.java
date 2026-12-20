@@ -153,8 +153,8 @@ public class AuctionScreen extends Screen {
 
     // ---------- Zeichnen ----------
     @Override
-    public void renderBackground(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
-        super.renderBackground(ctx, mouseX, mouseY, delta);
+    public void extractBackground(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
+        super.extractBackground(ctx, mouseX, mouseY, delta);
         Theme.panel(ctx, left, top, W, H);
         Theme.roundOutline(ctx, left, top, W, H, 0, 0xFF000000);
         Logo.draw(ctx, left + 10, top + 8, 18);

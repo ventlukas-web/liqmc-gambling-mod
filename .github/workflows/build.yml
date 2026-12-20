@@ -26,9 +26,10 @@ jobs:
         run: gradle build --no-daemon -Pfabric_version="$FV" 2>&1 | tee build.log; test ${PIPESTATUS[0]} -eq 0
         shell: bash
       - name: Diagnose (bei Fehler) - echte 26.3-Namen nachschlagen
-        if: failure()
+        if: always()
         shell: bash
         run: |
+          set +e +o pipefail
           gradle genSources --no-daemon -Pfabric_version="$FV" > /dev/null 2>&1 || true
           J=$(find ~/.gradle -name '*sources.jar' -path '*minecraft*' | grep -v -i fabric-api | head -1)
           echo "SOURCES: $J"

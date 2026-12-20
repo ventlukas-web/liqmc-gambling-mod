@@ -210,7 +210,7 @@ public class Hud {
         boolean drewHead = false;
         try {
             var ne = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(wName);
-            if (ne != null) { net.minecraft.client.gui.components.PlayerFaceRenderer.draw(ctx, ne.getSkin(), hx, hy, head); drewHead = true; }
+            if (ne != null) { /* TODO 26.3: Spielerkopf */ }
         } catch (Throwable ignored) {}
         if (!drewHead) { rowW = nameW; hx = -rowW / 2 - head - 10; }
         ctx.pose().pushMatrix();

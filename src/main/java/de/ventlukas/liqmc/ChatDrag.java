@@ -18,7 +18,7 @@ public final class ChatDrag {
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
             if (!(screen instanceof ChatScreen)) return;
             dragId = null; wasDown = true; // Klick, der den Chat geoeffnet hat, nicht als Griff werten
-            ScreenEvents.afterRender(screen).register((s, ctx, mx, my, delta) -> {
+            ScreenEvents.afterExtract(screen).register((s, ctx, mx, my, delta) -> {
                 if (!Config.get().chatDrag) return;
                 Minecraft mc = Minecraft.getInstance();
                 boolean down = mc.mouseHandler.isLeftPressed();
